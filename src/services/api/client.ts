@@ -1,15 +1,27 @@
-import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { env } from '@/config/env';
+import type { ApiError, FieldError } from '@/types/auth';
 
-export interface ApiError {
-  status: number;
-  message: string;
-  code?: string;
+let inMemoryAccessToken: string | null = null;
+let onUnauthorizedHandler: (() => void) | null = null;
+
+export function getAccessToken(): string | null {
+  return inMemoryAccessToken;
 }
 
-export const TOKEN_STORAGE_KEY = 'labzone-access-token';
+export function setAccessToken(token: string | null): void {
+  inMemoryAccessToken = token;
+}
 
-export const apiClient: AxiosInstance = axios.create({
+export function clearStoredSession(): void {
+  inMemoryAccessToken = null;
+}
+
+export function setOnUnauthorized(handler: (() => void) | null): void {
+  onUnauthorizedHandler = handler;
+}
+
+export const apiClient = axios.create({
   baseURL: env.apiBaseUrl,
   timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
@@ -17,9 +29,8 @@ export const apiClient: AxiosInstance = axios.create({
 
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (inMemoryAccessToken && config.headers) {
+      config.headers.Authorization = `Bearer ${inMemoryAccessToken}`;
     }
     return config;
   },
@@ -28,11 +39,19 @@ apiClient.interceptors.request.use(
 
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<{ message?: string; code?: string }>) => {
+  (error: AxiosError<{ title?: string; detail?: string; errors?: FieldError[] }>) => {
+    const status = error.response?.status ?? 0;
+
+    if (status === 401) {
+      clearStoredSession();
+      onUnauthorizedHandler?.();
+    }
+
+    const body = error.response?.data;
     const normalized: ApiError = {
-      status: error.response?.status ?? 500,
-      message: error.response?.data?.message || error.message || 'Network error occurred.',
-      code: error.response?.data?.code,
+      status,
+      message: body?.detail || body?.title || 'Could not reach the server. Please try again.',
+      fieldErrors: body?.errors,
     };
     return Promise.reject(normalized);
   }

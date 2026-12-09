@@ -1,8 +1,13 @@
 import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { useAuth } from '@/context/AuthContext';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { useAuth } from '@/context/auth';
 import { AppLayout } from '@/layouts/AppLayout';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { MyDayPage } from '@/features/engineer/MyDayPage';
+import { MyTimesheetPage } from '@/features/engineer/MyTimesheetPage';
+import { MyTasksPage } from '@/features/engineer/MyTasksPage';
+import { MyProjectsPage } from '@/features/engineer/MyProjectsPage';
+import { MyProfilePage } from '@/features/engineer/MyProfilePage';
 
 const NavPlaceholder: React.FC<{ title: string }> = ({ title }) => (
   <div className="head">
@@ -12,8 +17,38 @@ const NavPlaceholder: React.FC<{ title: string }> = ({ title }) => (
   </div>
 );
 
+const VALID_HOME_ROUTES = new Set([
+  '/locations',
+  '/labs',
+  '/org',
+  '/logs',
+  '/approvals',
+  '/timesheet',
+  '/engineers',
+  '/profile',
+  '/projects',
+  '/tasks',
+  '/assign',
+  '/audit',
+  '/users',
+]);
+
+function resolveHomeRoute(homePage?: string): string {
+  if (!homePage) return '/logs';
+  const normalized = homePage.startsWith('/') ? homePage : `/${homePage}`;
+  return VALID_HOME_ROUTES.has(normalized) ? normalized : '/logs';
+}
+
 export const AppRouter: React.FC = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
+        <p className="sub">Loading LabOne…</p>
+      </div>
+    );
+  }
 
   if (!currentUser) {
     return (
@@ -25,30 +60,28 @@ export const AppRouter: React.FC = () => {
     );
   }
 
+  const defaultRoute = resolveHomeRoute(currentUser.homePage);
+
   return (
     <BrowserRouter>
       <Routes>
         <Route element={<AppLayout />}>
-          <Route index element={<NavPlaceholder title="Overview" />} />
+          <Route index element={<Navigate to={defaultRoute} replace />} />
+          <Route path="/logs" element={<MyDayPage />} />
+          <Route path="/timesheet" element={<MyTimesheetPage />} />
+          <Route path="/tasks" element={<MyTasksPage />} />
+          <Route path="/projects" element={<MyProjectsPage />} />
+          <Route path="/profile" element={<MyProfilePage />} />
+
           <Route path="/locations" element={<NavPlaceholder title="Locations" />} />
           <Route path="/labs" element={<NavPlaceholder title="CoE labs" />} />
-          <Route path="/workload" element={<NavPlaceholder title="Workload" />} />
           <Route path="/org" element={<NavPlaceholder title="Organisation" />} />
-          <Route path="/logs" element={<NavPlaceholder title="Daily logs" />} />
           <Route path="/approvals" element={<NavPlaceholder title="Timesheets" />} />
-          <Route path="/timesheet" element={<NavPlaceholder title="My timesheet" />} />
-          <Route path="/summaries" element={<NavPlaceholder title="AI summaries" />} />
-          <Route path="/reviews" element={<NavPlaceholder title="Performance reviews" />} />
           <Route path="/engineers" element={<NavPlaceholder title="People" />} />
-          <Route path="/profile" element={<NavPlaceholder title="My profile" />} />
-          <Route path="/batches" element={<NavPlaceholder title="Batches" />} />
-          <Route path="/projects" element={<NavPlaceholder title="Projects" />} />
-          <Route path="/tasks" element={<NavPlaceholder title="Tasks" />} />
           <Route path="/assign" element={<NavPlaceholder title="Assign work" />} />
           <Route path="/audit" element={<NavPlaceholder title="Audit log" />} />
-          <Route path="/sources" element={<NavPlaceholder title="Data sources" />} />
           <Route path="/users" element={<NavPlaceholder title="People and access" />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to={defaultRoute} replace />} />
         </Route>
       </Routes>
     </BrowserRouter>

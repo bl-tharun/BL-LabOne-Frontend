@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/ui/Icon';
-import type { UserLevel } from '@/types/auth';
+import type { AuthUser } from '@/types/auth';
 
 export interface NavItem {
   path: string;
@@ -10,108 +10,64 @@ export interface NavItem {
 
 export type NavGroup = [string, NavItem[]];
 
-const LEVEL_RANK: Record<UserLevel, number> = {
-  DIRECTOR: 100,
-  COO: 90,
-  CTO: 90,
-  COE_HEAD: 70,
-  APH: 60,
-  ENG_HEAD: 50,
-  MODULE_LEAD: 40,
-  SSE: 30,
-  SE: 20,
-  ASE: 10,
-};
+export function getNavGroups(user: AuthUser): NavGroup[] {
+  const { code, rank } = user.designation;
+  const scopeLevel = user.scope.level;
+  const isDirector = code === 'DIRECTOR';
+  const isOrgWide = isDirector || code === 'COO' || code === 'CTO' || scopeLevel === 'ORG';
+  const isCoeLeader = code === 'COE_HEAD' || code === 'APH' || scopeLevel === 'COE';
 
-export function getNavGroups(level: UserLevel): NavGroup[] {
-  const rank = LEVEL_RANK[level] ?? 0;
-  const L: NavItem[] = [];
+  const O: NavItem[] = [];
   const W: NavItem[] = [];
   const T: NavItem[] = [];
   const A: NavItem[] = [];
 
-  const work: NavItem[] = [
-    { path: '/logs', key: 'logs', label: 'Daily logs', icon: 'logs' },
-    { path: '/approvals', key: 'approvals', label: 'Timesheets', icon: 'approvals' },
-    { path: '/summaries', key: 'summaries', label: 'AI summaries', icon: 'summaries' },
-    { path: '/reviews', key: 'reviews', label: 'Performance reviews', icon: 'reviews' },
-    { path: '/engineers', key: 'engineers', label: 'People', icon: 'engineers' },
-    { path: '/batches', key: 'batches', label: 'Batches', icon: 'batches' },
-    { path: '/projects', key: 'projects', label: 'Projects', icon: 'projects' },
-    { path: '/tasks', key: 'tasks', label: 'Tasks', icon: 'tasks' },
-    { path: '/assign', key: 'assign', label: 'Assign work', icon: 'assign' },
-  ];
-
-  if (level === 'DIRECTOR') {
-    L.push(
-      { path: '/', key: 'overview', label: 'Executive overview', icon: 'overview' },
+  if (isOrgWide) {
+    O.push(
       { path: '/locations', key: 'locations', label: 'Locations', icon: 'locations' },
       { path: '/labs', key: 'labs', label: 'CoE labs', icon: 'labs' },
-      { path: '/workload', key: 'workload', label: 'Workload', icon: 'workload' },
       { path: '/org', key: 'org', label: 'Organisation', icon: 'org' }
     );
-    W.push(...work);
-    A.push(
-      { path: '/audit', key: 'audit', label: 'Audit log', icon: 'audit' },
-      { path: '/sources', key: 'sources', label: 'Data sources', icon: 'sources' },
-      { path: '/users', key: 'users', label: 'People and access', icon: 'users' }
-    );
-  } else if (level === 'COO') {
-    L.push(
-      { path: '/', key: 'overview', label: 'Operations', icon: 'locations' },
-      { path: '/labs', key: 'labs', label: 'CoE labs', icon: 'labs' },
-      { path: '/workload', key: 'workload', label: 'Workload', icon: 'workload' },
-      { path: '/org', key: 'org', label: 'Organisation', icon: 'org' }
-    );
-    W.push(...work);
-    A.push({ path: '/audit', key: 'audit', label: 'Audit log', icon: 'audit' });
-  } else if (level === 'CTO') {
-    L.push(
-      { path: '/', key: 'overview', label: 'CoE labs', icon: 'labs' },
-      { path: '/locations', key: 'locations', label: 'Locations', icon: 'locations' },
-      { path: '/workload', key: 'workload', label: 'Workload', icon: 'workload' },
-      { path: '/org', key: 'org', label: 'Organisation', icon: 'org' }
-    );
-    W.push(...work);
-    A.push({ path: '/audit', key: 'audit', label: 'Audit log', icon: 'audit' });
-  } else if (rank >= 50) {
-    const isCoeLeader = level === 'COE_HEAD' || level === 'APH';
     W.push(
-      {
-        path: '/',
-        key: 'overview',
-        label: isCoeLeader ? 'Lab overview' : 'Team overview',
-        icon: isCoeLeader ? 'labs' : 'overview',
-      },
-      ...work,
+      { path: '/engineers', key: 'engineers', label: 'People', icon: 'engineers' },
+      { path: '/projects', key: 'projects', label: 'Projects', icon: 'projects' },
+      { path: '/tasks', key: 'tasks', label: 'Tasks', icon: 'tasks' },
+      { path: '/assign', key: 'assign', label: 'Assign work', icon: 'assign' },
+      { path: '/approvals', key: 'approvals', label: 'Timesheets', icon: 'approvals' },
+      { path: '/logs', key: 'logs', label: 'Daily logs', icon: 'logs' }
+    );
+    A.push({ path: '/audit', key: 'audit', label: 'Audit log', icon: 'audit' });
+    if (isDirector) {
+      A.push({ path: '/users', key: 'users', label: 'People and access', icon: 'users' });
+    }
+  } else if (rank >= 50 || isCoeLeader) {
+    W.push(
+      { path: '/engineers', key: 'engineers', label: 'People', icon: 'engineers' },
+      { path: '/projects', key: 'projects', label: 'Projects', icon: 'projects' },
+      { path: '/tasks', key: 'tasks', label: 'Tasks', icon: 'tasks' },
+      { path: '/assign', key: 'assign', label: 'Assign work', icon: 'assign' },
+      { path: '/approvals', key: 'approvals', label: 'Timesheets', icon: 'approvals' },
+      { path: '/logs', key: 'logs', label: 'Daily logs', icon: 'logs' },
       { path: '/org', key: 'org', label: 'Organisation', icon: 'org' }
     );
     A.push({ path: '/audit', key: 'audit', label: 'Audit log', icon: 'audit' });
   } else {
     W.push(
-      { path: '/', key: 'overview', label: 'My day', icon: 'overview' },
+      { path: '/logs', key: 'logs', label: 'My day', icon: 'logs' },
       { path: '/timesheet', key: 'timesheet', label: 'My timesheet', icon: 'timesheet' },
       {
         path: '/tasks',
         key: 'tasks',
-        label: level === 'MODULE_LEAD' ? 'Team tasks' : 'My tasks',
+        label: code === 'MODULE_LEAD' ? 'Team tasks' : 'My tasks',
         icon: 'tasks',
       },
-      { path: '/batches', key: 'batches', label: 'My batches', icon: 'batches' },
       { path: '/projects', key: 'projects', label: 'My projects', icon: 'projects' },
-      { path: '/summaries', key: 'summaries', label: 'AI summaries', icon: 'summaries' },
-      {
-        path: '/reviews',
-        key: 'reviews',
-        label: level === 'MODULE_LEAD' ? 'Performance reviews' : 'My review',
-        icon: 'reviews',
-      },
       { path: '/profile', key: 'profile', label: 'My profile', icon: 'profile' }
     );
-    if (level === 'MODULE_LEAD') {
+
+    if (code === 'MODULE_LEAD') {
       T.push(
         { path: '/approvals', key: 'approvals', label: 'Timesheet approvals', icon: 'approvals' },
-        { path: '/logs', key: 'logs', label: 'Team daily logs', icon: 'logs' },
         { path: '/engineers', key: 'engineers', label: 'My team', icon: 'engineers' },
         { path: '/assign', key: 'assign', label: 'Assign work', icon: 'assign' }
       );
@@ -120,7 +76,7 @@ export function getNavGroups(level: UserLevel): NavGroup[] {
 
   return (
     [
-      ['Leadership', L],
+      ['Organisation', O],
       ['Workspace', W],
       ['Team lead', T],
       ['Administration', A],

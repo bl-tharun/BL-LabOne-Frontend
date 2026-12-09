@@ -3,7 +3,7 @@ import { GoogleSignInButton } from './components/GoogleSignInButton';
 
 export const LoginPage: React.FC = () => {
   useEffect(() => {
-    document.title = 'Sign in · Bridgelabz LabzOne';
+    document.title = 'Sign in · Bridgelabz LabOne';
   }, []);
 
   return (
@@ -13,17 +13,16 @@ export const LoginPage: React.FC = () => {
           <span className="logo" aria-hidden="true">
             BL
           </span>
-          <span>Bridgelabz LabzOne</span>
+          <span>Bridgelabz LabOne</span>
         </div>
         <h1>From the Director&apos;s desk to every mentor&apos;s day.</h1>
         <p>
-          Classes, projects and responsibilities for every engineer, across every location and CoE
-          lab.
+          People, projects and tasks for every engineer, across every location and CoE lab.
         </p>
         <ul>
-          <li>A dedicated view for the Director, COO, CTO and each lab</li>
-          <li>Assign work across labs by skill and free hours, not just down a reporting line</li>
-          <li>Daily logs and work summaries written for you</li>
+          <li>A dedicated view for leadership, CoE labs and delivery teams</li>
+          <li>Assign work across labs by skill and capacity, not just down a reporting line</li>
+          <li>Track timesheets, approvals and audit history in one place</li>
         </ul>
       </section>
 
@@ -31,7 +30,7 @@ export const LoginPage: React.FC = () => {
         <div>
           <h2>Sign in</h2>
           <p className="sub" style={{ marginTop: 4 }}>
-            Use your @company.com Google account.
+            Use your @bridgelabz.com Google account.
           </p>
         </div>
 

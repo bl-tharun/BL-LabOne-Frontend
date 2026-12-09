@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Icon } from '@/components/ui/Icon';
 import type { NavGroup } from '../config/navItems';
 
@@ -14,7 +14,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ navGroups, activeKey }) => (
       <span className="logo" aria-hidden="true">
         BL
       </span>
-      <span>LabzOne</span>
+      <span>LabOne</span>
     </div>
 
     <nav aria-label="Main">

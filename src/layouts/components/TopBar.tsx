@@ -1,6 +1,6 @@
 import React from 'react';
-import { useAuth } from '@/context/AuthContext';
-import { useTheme } from '@/context/ThemeContext';
+import { useAuth } from '@/context/auth';
+import { useTheme } from '@/context/theme';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 
@@ -34,7 +34,7 @@ export const Topbar: React.FC<TopbarProps> = ({ title }) => {
           id="gsearch"
           type="search"
           autoComplete="off"
-          placeholder="Search people, batches, projects…"
+          placeholder="Search people, projects, tasks…"
           aria-label="Search everything you can see"
         />
       </div>
@@ -52,17 +52,15 @@ export const Topbar: React.FC<TopbarProps> = ({ title }) => {
 
         <div className="userchip">
           <span className="avatar" aria-hidden="true">
-            {getInitials(currentUser.name)}
+            {getInitials(currentUser.fullName)}
           </span>
           <span className="uc-t">
-            <b>{currentUser.name}</b>
-            <small>
-              {currentUser.level} · {currentUser.loc}
-            </small>
+            <b>{currentUser.fullName}</b>
+            <small>{currentUser.designation.name}</small>
           </span>
         </div>
 
-        <Button size="small" aria-label="Switch account" onClick={logout}>
+        <Button size="small" aria-label="Sign out" onClick={logout}>
           <Icon name="logout" />
           <span>Sign out</span>
         </Button>

@@ -1,7 +1,7 @@
 export const ENDPOINTS = {
   AUTH: {
-    GOOGLE_CALLBACK: '/auth/google',
-    LOGOUT: '/auth/logout',
-    ME: '/auth/me',
+    GOOGLE: '/auth/google',
+    REFRESH: '/auth/refresh',
   },
+  ME: '/me',
 } as const;

@@ -1,6 +1,6 @@
 import React from 'react';
-import { AuthProvider } from '@/context/AuthContext';
-import { ThemeProvider } from '@/context/ThemeContext';
+import { AuthProvider } from '@/context/AuthProvider';
+import { ThemeProvider } from '@/context/ThemeProvider';
 import { GoogleAuthProvider } from '@/features/auth/providers/GoogleAuthProvider';
 import { AppRouter } from '@/routes/AppRouter';
 

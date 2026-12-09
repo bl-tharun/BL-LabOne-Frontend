@@ -1,35 +1,42 @@
-export type UserLevel =
-  | 'DIRECTOR'
-  | 'COO'
-  | 'CTO'
-  | 'COE_HEAD'
-  | 'APH'
-  | 'ENG_HEAD'
-  | 'MODULE_LEAD'
-  | 'SSE'
-  | 'SE'
-  | 'ASE';
+export interface Designation {
+  code: string;
+  name: string;
+  rank: number;
+  logsTime: boolean;
+}
+
+export interface UserScope {
+  level: string;
+  description: string;
+  locationId: string | null;
+  coeLabId: string | null;
+}
 
 export interface AuthUser {
   id: string;
-  name: string;
+  fullName: string;
   email: string;
-  level: UserLevel;
-  loc: string;
-  active: boolean;
+  designation: Designation;
+  scope: UserScope;
+  homePage: string;
 }
 
-export interface GoogleAuthPayload {
-  code: string;
-  redirectUri: string;
+export interface AuthTokenResponse {
+  token: string;
+  expiresAt: string;
 }
 
-export interface AuthSessionResponse {
-  user: AuthUser;
-  accessToken?: string;
+export interface GoogleLoginRequest {
+  idToken: string;
 }
 
-export interface ApiResponse<T> {
-  data: T;
-  message?: string;
+export interface FieldError {
+  field: string;
+  message: string;
+}
+
+export interface ApiError {
+  status: number;
+  message: string;
+  fieldErrors?: FieldError[];
 }
