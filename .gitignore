@@ -7,10 +7,19 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies & caches
 node_modules
+.vite
+*.tsbuildinfo
+
+# Build output
 dist
 dist-ssr
+build
 *.local
+
+# Test coverage (keep *.test.ts / *.test.tsx tracked in Git)
+coverage
 
 # Editor directories and files
 .vscode/*
@@ -27,8 +36,3 @@ dist-ssr
 .env
 .env.*
 !.env.example
-
-# Build output
-dist/
-dist-ssr/
-build/

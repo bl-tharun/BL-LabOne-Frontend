@@ -1,16 +1,17 @@
-import './App.css'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import Login from './pages/Login'
+import React from 'react';
+import { AuthProvider } from '@/context/AuthProvider';
+import { ThemeProvider } from '@/context/ThemeProvider';
+import { GoogleAuthProvider } from '@/features/auth/providers/GoogleAuthProvider';
+import { AppRouter } from '@/routes/AppRouter';
 
-function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<div>Home</div>} />
-        <Route path="/login" element={<Login />} />
-      </Routes>
-    </BrowserRouter>
-  )
-}
+export const App: React.FC = () => (
+  <ThemeProvider>
+    <AuthProvider>
+      <GoogleAuthProvider>
+        <AppRouter />
+      </GoogleAuthProvider>
+    </AuthProvider>
+  </ThemeProvider>
+);
 
-export default App
+export default App;
