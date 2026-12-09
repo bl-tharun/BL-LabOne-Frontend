@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
 import { useAuth } from '@/context/auth';
+import { resolveHomeRoute } from '@/layouts/config/navItems';
 import type { ApiError } from '@/types/auth';
 
 export const GoogleSignInButton: React.FC = () => {
   const { signInWithIdToken } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -19,8 +21,13 @@ export const GoogleSignInButton: React.FC = () => {
     setError(null);
     setIsSubmitting(true);
     try {
-      await signInWithIdToken(response.credential);
-      navigate('/', { replace: true });
+      const user = await signInWithIdToken(response.credential);
+      const requestedPath = `${location.pathname}${location.search}`;
+      const target =
+        requestedPath && requestedPath !== '/' && location.pathname !== '/login'
+          ? requestedPath
+          : resolveHomeRoute(user);
+      navigate(target, { replace: true });
     } catch (err) {
       const apiErr = err as ApiError;
       setError(apiErr?.message || 'Sign-in failed. Please try again.');
@@ -32,6 +39,7 @@ export const GoogleSignInButton: React.FC = () => {
   return (
     <div>
       <div style={{ opacity: isSubmitting ? 0.6 : 1, pointerEvents: isSubmitting ? 'none' : 'auto' }}>
+        {/* hosted_domain is a UI hint only; the backend enforces domain access */}
         <GoogleLogin
           hosted_domain="bridgelabz.com"
           text="continue_with"

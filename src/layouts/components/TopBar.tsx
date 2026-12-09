@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router';
 import { useAuth } from '@/context/auth';
 import { useTheme } from '@/context/theme';
 import { Button } from '@/components/ui/Button';
@@ -19,8 +20,14 @@ const getInitials = (name: string) =>
 export const Topbar: React.FC<TopbarProps> = ({ title }) => {
   const { currentUser, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
 
   if (!currentUser) return null;
+
+  const handleSignOut = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
     <header className="top">
@@ -60,7 +67,7 @@ export const Topbar: React.FC<TopbarProps> = ({ title }) => {
           </span>
         </div>
 
-        <Button size="small" aria-label="Sign out" onClick={logout}>
+        <Button size="small" aria-label="Sign out" onClick={handleSignOut}>
           <Icon name="logout" />
           <span>Sign out</span>
         </Button>

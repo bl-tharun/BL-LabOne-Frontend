@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useAuth } from '@/context/auth';
 import {
   ENGINEER_BATCHES,
@@ -10,6 +10,7 @@ import {
   RECENT_DAILY_LOGS,
   hrs,
 } from '@/data/engineerMockData';
+import { SampleDataBanner } from '@/components/shared/SampleDataBanner';
 import { WorkloadBar, WorkloadFlag, WorkloadLegend } from '@/components/shared/WorkloadBar';
 import { Button } from '@/components/ui/Button';
 
@@ -23,8 +24,6 @@ const initials = (name: string) =>
 
 export const MyProfilePage: React.FC = () => {
   const { currentUser } = useAuth();
-  const [resps, setResps] = useState(INITIAL_RESPONSIBILITIES);
-
   if (!currentUser) return null;
 
   const totalPlanned =
@@ -35,6 +34,8 @@ export const MyProfilePage: React.FC = () => {
 
   return (
     <>
+      <SampleDataBanner />
+
       <div className="head">
         <div className="prof">
           <span className="avatar lg">{initials(currentUser.fullName)}</span>
@@ -196,7 +197,7 @@ export const MyProfilePage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {resps.map((r) => (
+              {INITIAL_RESPONSIBILITIES.map((r) => (
                 <tr key={r.id}>
                   <td data-label="Responsibility">
                     <b>{r.title}</b>
@@ -218,15 +219,7 @@ export const MyProfilePage: React.FC = () => {
                   </td>
                   <td className="num">
                     {!r.ack && (
-                      <Button
-                        size="small"
-                        variant="primary"
-                        onClick={() =>
-                          setResps((prev) =>
-                            prev.map((x) => (x.id === r.id ? { ...x, ack: true } : x))
-                          )
-                        }
-                      >
+                      <Button size="small" variant="primary" disabled title="Disabled in sample mode">
                         Acknowledge
                       </Button>
                     )}

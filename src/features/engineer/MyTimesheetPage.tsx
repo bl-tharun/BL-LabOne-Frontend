@@ -7,45 +7,26 @@ import {
   TIMESHEET_STATUS_LABELS,
   TIMESHEET_WEEKS,
 } from '@/data/engineerMockData';
-import type { TimesheetRow, TimesheetStatus } from '@/types/engineer';
+import { SampleDataBanner } from '@/components/shared/SampleDataBanner';
 import { Button } from '@/components/ui/Button';
 
 export const MyTimesheetPage: React.FC = () => {
   const [selectedWeek, setSelectedWeek] = useState(TIMESHEET_WEEKS[0].key);
-  const [rows, setRows] = useState<TimesheetRow[]>(INITIAL_TIMESHEET_ROWS);
-  const [statusMap, setStatusMap] = useState<Record<string, TimesheetStatus>>({
-    '2026-12-07': 'DRAFT',
-    '2026-11-30': 'SUBMITTED',
-    '2026-11-23': 'APPROVED',
-  });
-
-  const status = statusMap[selectedWeek] || 'DRAFT';
-  const isEditable = status === 'DRAFT' || status === 'RETURNED';
+  const currentWeekObj = TIMESHEET_WEEKS.find((w) => w.key === selectedWeek) || TIMESHEET_WEEKS[0];
+  const status = currentWeekObj.status;
 
   const dayTotals = TIMESHEET_DAYS.map((_, i) =>
-    rows.reduce((sum, r) => sum + r.cells[i], 0)
+    INITIAL_TIMESHEET_ROWS.reduce((sum, r) => sum + r.cells[i], 0)
   );
   const weekTotal = dayTotals.reduce((a, b) => a + b, 0);
 
-  const handleCellChange = (rowKey: string, dayIdx: number, raw: string) => {
-    if (!isEditable) return;
-    const val = parseFloat(raw || '0');
-    if (Number.isNaN(val) || val < 0 || val > 16) return;
-    const mins = Math.round((val * 60) / 15) * 15;
-    setRows((prev) =>
-      prev.map((r) =>
-        r.key === rowKey
-          ? { ...r, cells: r.cells.map((c, i) => (i === dayIdx ? mins : c)) }
-          : r
-      )
-    );
-  };
-
   return (
     <>
+      <SampleDataBanner />
+
       <div className="head">
         <div>
-          <h1>My timesheet · {TIMESHEET_WEEKS.find((w) => w.key === selectedWeek)?.label}</h1>
+          <h1>My timesheet · {currentWeekObj.label}</h1>
           <p className="sub">
             {hrs(weekTotal)} of 48 h ·{' '}
             <span
@@ -64,18 +45,13 @@ export const MyTimesheetPage: React.FC = () => {
           </p>
         </div>
         <div className="row">
-          {isEditable && (
-            <Button
-              variant="primary"
-              onClick={() => setStatusMap((prev) => ({ ...prev, [selectedWeek]: 'SUBMITTED' }))}
-            >
+          {(status === 'DRAFT' || status === 'RETURNED') && (
+            <Button variant="primary" disabled title="Disabled in sample mode">
               Submit for approval
             </Button>
           )}
           {status === 'SUBMITTED' && (
-            <Button
-              onClick={() => setStatusMap((prev) => ({ ...prev, [selectedWeek]: 'DRAFT' }))}
-            >
+            <Button disabled title="Disabled in sample mode">
               Withdraw to edit
             </Button>
           )}
@@ -83,20 +59,17 @@ export const MyTimesheetPage: React.FC = () => {
       </div>
 
       <div className="chips mb" role="group" aria-label="Pick a week">
-        {TIMESHEET_WEEKS.map((w) => {
-          const st = statusMap[w.key] || w.status;
-          return (
-            <button
-              key={w.key}
-              type="button"
-              className={`chip${selectedWeek === w.key ? ' on' : ''}`}
-              aria-pressed={selectedWeek === w.key}
-              onClick={() => setSelectedWeek(w.key)}
-            >
-              {w.label} · {TIMESHEET_STATUS_LABELS[st]}
-            </button>
-          );
-        })}
+        {TIMESHEET_WEEKS.map((w) => (
+          <button
+            key={w.key}
+            type="button"
+            className={`chip${selectedWeek === w.key ? ' on' : ''}`}
+            aria-pressed={selectedWeek === w.key}
+            onClick={() => setSelectedWeek(w.key)}
+          >
+            {w.label} · {TIMESHEET_STATUS_LABELS[w.status]}
+          </button>
+        ))}
       </div>
 
       <section className="panel mb">
@@ -115,7 +88,7 @@ export const MyTimesheetPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {INITIAL_TIMESHEET_ROWS.map((r) => {
                 const rowTot = r.cells.reduce((a, b) => a + b, 0);
                 const diff = r.planHours != null ? rowTot / 60 - r.planHours : 0;
                 return (
@@ -126,24 +99,7 @@ export const MyTimesheetPage: React.FC = () => {
                     </td>
                     {r.cells.map((m, i) => (
                       <td key={TIMESHEET_DAYS[i]} className="num">
-                        {isEditable ? (
-                          <input
-                            className="tsc"
-                            type="number"
-                            inputMode="decimal"
-                            min={0}
-                            max={16}
-                            step={0.5}
-                            value={m ? +(m / 60).toFixed(2) : ''}
-                            placeholder="0"
-                            aria-label={`${r.label}, ${TIMESHEET_DAYS[i]}, hours`}
-                            onChange={(e) => handleCellChange(r.key, i, e.target.value)}
-                          />
-                        ) : m ? (
-                          +(m / 60).toFixed(1)
-                        ) : (
-                          <span className="hzero">–</span>
-                        )}
+                        {m ? +(m / 60).toFixed(1) : <span className="hzero">–</span>}
                       </td>
                     ))}
                     <td className="num">

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ENGINEER_PROJECTS } from '@/data/engineerMockData';
+import { SampleDataBanner } from '@/components/shared/SampleDataBanner';
 import { Icon } from '@/components/ui/Icon';
 
 export const MyProjectsPage: React.FC = () => {
@@ -12,6 +13,8 @@ export const MyProjectsPage: React.FC = () => {
 
   return (
     <>
+      <SampleDataBanner />
+
       <div className="head">
         <div>
           <h1>My projects</h1>

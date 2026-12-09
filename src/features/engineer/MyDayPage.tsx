@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '@/context/auth';
 import {
@@ -12,70 +12,37 @@ import {
   TODAY,
   UPCOMING_CLASSES,
 } from '@/data/engineerMockData';
-import type { ActivityType, EngineerTask, TaskStatus, TimeEntry } from '@/types/engineer';
+import { SampleDataBanner } from '@/components/shared/SampleDataBanner';
 import { WorkloadBar, WorkloadFlag, WorkloadLegend } from '@/components/shared/WorkloadBar';
 import { TaskStatusSelect } from '@/components/shared/TaskStatusSelect';
 import { Button } from '@/components/ui/Button';
 
 export const MyDayPage: React.FC = () => {
   const { currentUser } = useAuth();
-  const [entries, setEntries] = useState<TimeEntry[]>(INITIAL_TODAY_ENTRIES);
-  const [tasks, setTasks] = useState<EngineerTask[]>(INITIAL_TASKS);
-  const [resps, setResps] = useState(INITIAL_RESPONSIBILITIES);
-  const [dayClosed, setDayClosed] = useState(false);
-
-  const [actType, setActType] = useState<ActivityType>('TASK');
-  const [actMin, setActMin] = useState<number>(60);
-  const [actRef, setActRef] = useState<string>('');
-  const [actNote, setActNote] = useState<string>('');
-
   if (!currentUser) return null;
 
-  const totalMin = entries.reduce((sum, e) => sum + e.min, 0);
-  const openTasks = tasks.filter((t) => t.status !== 'DONE');
-  const pendingResps = resps.filter((r) => r.status === 'Active' && !r.ack);
+  const totalMin = INITIAL_TODAY_ENTRIES.reduce((sum, e) => sum + e.min, 0);
+  const openTasks = INITIAL_TASKS.filter((t) => t.status !== 'DONE');
+  const pendingResps = INITIAL_RESPONSIBILITIES.filter((r) => r.status === 'Active' && !r.ack);
   const totalPlanned =
     ENGINEER_WORKLOAD.classesHours +
     ENGINEER_WORKLOAD.projectsHours +
     ENGINEER_WORKLOAD.responsibilitiesHours;
 
-  const handleAddEntry = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (dayClosed || !actNote.trim()) return;
-    setEntries((prev) => [
-      ...prev,
-      {
-        id: `e-${Date.now()}`,
-        date: TODAY,
-        type: actType,
-        refName: actRef,
-        min: actMin,
-        note: actNote.trim(),
-      },
-    ]);
-    setActNote('');
-  };
-
-  const handleStatusChange = (taskId: string, nextStatus: TaskStatus) => {
-    setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: nextStatus } : t)));
-  };
-
   return (
     <>
+      <SampleDataBanner />
+
       <div className="head">
         <div>
-          <h1>
-            {hrs(totalMin)} logged today{dayClosed ? ', day closed' : ''}
-          </h1>
+          <h1>{hrs(totalMin)} logged today</h1>
           <p className="sub">
             Wed 9 Dec · {currentUser.designation.name} · {currentUser.scope.description}
           </p>
         </div>
-        {!dayClosed && (
-          <Button variant="primary" onClick={() => setDayClosed(true)}>
-            Close my day
-          </Button>
-        )}
+        <Button variant="primary" disabled title="Disabled in sample mode">
+          Close my day
+        </Button>
       </div>
 
       {pendingResps.length > 0 && (
@@ -90,13 +57,7 @@ export const MyDayPage: React.FC = () => {
                     {r.desc} Assigned by {r.assignedBy}.
                   </small>
                 </span>
-                <Button
-                  size="small"
-                  variant="primary"
-                  onClick={() =>
-                    setResps((prev) => prev.map((x) => (x.id === r.id ? { ...x, ack: true } : x)))
-                  }
-                >
+                <Button size="small" variant="primary" disabled title="Disabled in sample mode">
                   Acknowledge
                 </Button>
               </li>
@@ -107,105 +68,68 @@ export const MyDayPage: React.FC = () => {
 
       <section className="panel mb">
         <h2>Today&apos;s log</h2>
-        {entries.length > 0 ? (
-          <div className="scroll">
-            <table className="stack">
-              <thead>
-                <tr>
-                  <th>Activity</th>
-                  <th>Linked to</th>
-                  <th className="num">Time</th>
-                  <th>Note</th>
-                  <th />
+        <div className="scroll">
+          <table className="stack">
+            <thead>
+              <tr>
+                <th>Activity</th>
+                <th>Linked to</th>
+                <th className="num">Time</th>
+                <th>Note</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {INITIAL_TODAY_ENTRIES.map((x) => (
+                <tr key={x.id}>
+                  <td data-label="Activity" className="nw">
+                    {ACTIVITY_LABELS[x.type]}
+                    {x.auto && (
+                      <>
+                        {' '}
+                        <span className="badge dim">From timetable</span>
+                      </>
+                    )}
+                  </td>
+                  <td data-label="Linked to">{x.refName || '—'}</td>
+                  <td data-label="Time" className="num">
+                    {hrs(x.min)}
+                  </td>
+                  <td data-label="Note">{x.note}</td>
+                  <td className="num">
+                    <Button size="small" disabled title="Disabled in sample mode">
+                      Remove
+                    </Button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {entries.map((x) => (
-                  <tr key={x.id}>
-                    <td data-label="Activity" className="nw">
-                      {ACTIVITY_LABELS[x.type]}
-                      {x.auto && (
-                        <>
-                          {' '}
-                          <span className="badge dim">From timetable</span>
-                        </>
-                      )}
-                    </td>
-                    <td data-label="Linked to">{x.refName || '—'}</td>
-                    <td data-label="Time" className="num">
-                      {hrs(x.min)}
-                    </td>
-                    <td data-label="Note">{x.note}</td>
-                    <td className="num">
-                      {!dayClosed && (
-                        <Button
-                          size="small"
-                          onClick={() => setEntries((prev) => prev.filter((y) => y.id !== x.id))}
-                        >
-                          Remove
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="note">Nothing logged yet today.</p>
-        )}
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-        {dayClosed ? (
-          <div className="summary">
-            <p>
-              Closed today&apos;s log ({hrs(totalMin)} across {entries.length} activities).
-            </p>
-          </div>
-        ) : (
-          <form className="entry" onSubmit={handleAddEntry}>
-            <select
-              aria-label="Activity type"
-              value={actType}
-              onChange={(e) => setActType(e.target.value as ActivityType)}
-            >
-              {Object.entries(ACTIVITY_LABELS).map(([k, l]) => (
-                <option key={k} value={k}>
-                  {l}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Time spent"
-              value={actMin}
-              onChange={(e) => setActMin(Number(e.target.value))}
-            >
-              {[30, 60, 90, 120, 180, 240].map((m) => (
-                <option key={m} value={m}>
-                  {hrs(m)}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Linked to"
-              value={actRef}
-              onChange={(e) => setActRef(e.target.value)}
-            >
-              <option value="">Not linked</option>
-              <option value="SRM-S2-PF-B03">SRM-S2-PF-B03</option>
-              <option value="Placement Analytics Dashboard">Placement Analytics Dashboard</option>
-              <option value="Bridgelabz LabOne">Bridgelabz LabOne</option>
-            </select>
-            <input
-              required
-              maxLength={160}
-              placeholder="What did you do?"
-              aria-label="Note"
-              value={actNote}
-              onChange={(e) => setActNote(e.target.value)}
-            />
-            <Button type="submit">Add</Button>
-          </form>
-        )}
+        <form className="entry" onSubmit={(e) => e.preventDefault()}>
+          <select aria-label="Activity type" disabled defaultValue="TASK">
+            {Object.entries(ACTIVITY_LABELS).map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Time spent" disabled defaultValue={60}>
+            {[30, 60, 90, 120, 180, 240].map((m) => (
+              <option key={m} value={m}>
+                {hrs(m)}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Linked to" disabled defaultValue="">
+            <option value="">Not linked</option>
+          </select>
+          <input disabled maxLength={160} placeholder="What did you do?" aria-label="Note" />
+          <Button type="submit" disabled title="Disabled in sample mode">
+            Add
+          </Button>
+        </form>
       </section>
 
       <div className="grid2">
@@ -276,11 +200,7 @@ export const MyDayPage: React.FC = () => {
                     )}
                   </td>
                   <td data-label="Status">
-                    <TaskStatusSelect
-                      status={t.status}
-                      title={t.title}
-                      onChange={(s) => handleStatusChange(t.id, s)}
-                    />
+                    <TaskStatusSelect status={t.status} title={t.title} disabled onChange={() => {}} />
                   </td>
                 </tr>
               ))}

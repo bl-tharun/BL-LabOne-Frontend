@@ -10,19 +10,24 @@ export interface NavItem {
 
 export type NavGroup = [string, NavItem[]];
 
+const ORG_WIDE_CODES = new Set(['CEO', 'CTO', 'COO']);
+const LAB_AND_ENG_LEAD_CODES = new Set(['COE_HEAD', 'ENG_LEAD', 'ASST_PRACTICE_HEAD']);
+
+const HOME_PAGE_ROUTES: Record<string, string> = {
+  reports: '/logs',
+  approvals: '/approvals',
+  'my-day': '/myday',
+};
+
 export function getNavGroups(user: AuthUser): NavGroup[] {
-  const { code, rank } = user.designation;
-  const scopeLevel = user.scope.level;
-  const isDirector = code === 'DIRECTOR';
-  const isOrgWide = isDirector || code === 'COO' || code === 'CTO' || scopeLevel === 'ORG';
-  const isCoeLeader = code === 'COE_HEAD' || code === 'APH' || scopeLevel === 'COE';
+  const { code, logsTime } = user.designation;
 
   const O: NavItem[] = [];
   const W: NavItem[] = [];
   const T: NavItem[] = [];
   const A: NavItem[] = [];
 
-  if (isOrgWide) {
+  if (ORG_WIDE_CODES.has(code)) {
     O.push(
       { path: '/locations', key: 'locations', label: 'Locations', icon: 'locations' },
       { path: '/labs', key: 'labs', label: 'CoE labs', icon: 'labs' },
@@ -34,13 +39,16 @@ export function getNavGroups(user: AuthUser): NavGroup[] {
       { path: '/tasks', key: 'tasks', label: 'Tasks', icon: 'tasks' },
       { path: '/assign', key: 'assign', label: 'Assign work', icon: 'assign' },
       { path: '/approvals', key: 'approvals', label: 'Timesheets', icon: 'approvals' },
-      { path: '/logs', key: 'logs', label: 'Daily logs', icon: 'logs' }
+      { path: '/logs', key: 'logs', label: 'Daily report', icon: 'logs' }
     );
+    if (logsTime) {
+      W.push({ path: '/timesheet', key: 'timesheet', label: 'My timesheet', icon: 'timesheet' });
+    }
     A.push({ path: '/audit', key: 'audit', label: 'Audit log', icon: 'audit' });
-    if (isDirector) {
+    if (code === 'CEO') {
       A.push({ path: '/users', key: 'users', label: 'People and access', icon: 'users' });
     }
-  } else if (rank >= 50 || isCoeLeader) {
+  } else if (LAB_AND_ENG_LEAD_CODES.has(code)) {
     W.push(
       { path: '/engineers', key: 'engineers', label: 'People', icon: 'engineers' },
       { path: '/projects', key: 'projects', label: 'Projects', icon: 'projects' },
@@ -50,11 +58,16 @@ export function getNavGroups(user: AuthUser): NavGroup[] {
       { path: '/logs', key: 'logs', label: 'Daily logs', icon: 'logs' },
       { path: '/org', key: 'org', label: 'Organisation', icon: 'org' }
     );
+    if (logsTime) {
+      W.push({ path: '/timesheet', key: 'timesheet', label: 'My timesheet', icon: 'timesheet' });
+    }
     A.push({ path: '/audit', key: 'audit', label: 'Audit log', icon: 'audit' });
   } else {
+    W.push({ path: '/myday', key: 'myday', label: 'My day', icon: 'logs' });
+    if (logsTime) {
+      W.push({ path: '/timesheet', key: 'timesheet', label: 'My timesheet', icon: 'timesheet' });
+    }
     W.push(
-      { path: '/logs', key: 'logs', label: 'My day', icon: 'logs' },
-      { path: '/timesheet', key: 'timesheet', label: 'My timesheet', icon: 'timesheet' },
       {
         path: '/tasks',
         key: 'tasks',
@@ -82,4 +95,12 @@ export function getNavGroups(user: AuthUser): NavGroup[] {
       ['Administration', A],
     ] as NavGroup[]
   ).filter((g) => g[1].length > 0);
+}
+
+export function resolveHomeRoute(user: AuthUser): string {
+  const mapped = HOME_PAGE_ROUTES[user.homePage];
+  if (mapped) return mapped;
+
+  const firstSidebarItem = getNavGroups(user)[0]?.[1]?.[0];
+  return firstSidebarItem?.path || '/tasks';
 }

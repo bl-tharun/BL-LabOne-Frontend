@@ -1,37 +1,33 @@
 import React, { useState } from 'react';
 import { INITIAL_TASKS, TASK_STATUS_LABELS, TODAY } from '@/data/engineerMockData';
-import type { EngineerTask, TaskStatus } from '@/types/engineer';
+import type { TaskStatus } from '@/types/engineer';
+import { SampleDataBanner } from '@/components/shared/SampleDataBanner';
 import { TaskStatusSelect } from '@/components/shared/TaskStatusSelect';
 import { Icon } from '@/components/ui/Icon';
 
 const ALL_STATUSES: TaskStatus[] = ['TODO', 'IN_PROGRESS', 'BLOCKED', 'IN_REVIEW', 'DONE'];
 
 export const MyTasksPage: React.FC = () => {
-  const [tasks, setTasks] = useState<EngineerTask[]>(INITIAL_TASKS);
   const [query, setQuery] = useState('');
   const [hideDone, setHideDone] = useState(false);
 
   const q = query.trim().toLowerCase();
-  const filtered = tasks.filter(
-    (t) =>
-      !q ||
-      [t.title, t.key, t.contextName, t.assignedBy].join(' ').toLowerCase().includes(q)
+  const filtered = INITIAL_TASKS.filter(
+    (t) => !q || [t.title, t.key, t.contextName, t.assignedBy].join(' ').toLowerCase().includes(q)
   );
 
   const cols = ALL_STATUSES.filter((s) => !(hideDone && s === 'DONE'));
 
-  const handleStatusChange = (id: string, nextStatus: TaskStatus) => {
-    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status: nextStatus } : t)));
-  };
-
   return (
     <>
+      <SampleDataBanner />
+
       <div className="head">
         <div>
           <h1>My tasks</h1>
           <p className="sub">
-            {tasks.filter((t) => t.status !== 'DONE').length} open ·{' '}
-            {tasks.filter((t) => t.status !== 'DONE' && t.due < TODAY).length} overdue
+            {INITIAL_TASKS.filter((t) => t.status !== 'DONE').length} open ·{' '}
+            {INITIAL_TASKS.filter((t) => t.status !== 'DONE' && t.due < TODAY).length} overdue
           </p>
         </div>
       </div>
@@ -95,7 +91,8 @@ export const MyTasksPage: React.FC = () => {
                         <TaskStatusSelect
                           status={t.status}
                           title={t.title}
-                          onChange={(s) => handleStatusChange(t.id, s)}
+                          disabled
+                          onChange={() => {}}
                         />
                       </div>
                     </article>
