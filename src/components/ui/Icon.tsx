@@ -1,6 +1,7 @@
 import React from 'react';
 
 export type IconName =
+  | 'overview'
   | 'locations'
   | 'labs'
   | 'org'
@@ -20,6 +21,14 @@ export type IconName =
   | 'logout';
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
+  overview: (
+    <>
+      <rect x="4" y="4" width="7" height="7" rx="1.5" />
+      <rect x="13" y="4" width="7" height="7" rx="1.5" />
+      <rect x="4" y="13" width="7" height="7" rx="1.5" />
+      <rect x="13" y="13" width="7" height="7" rx="1.5" />
+    </>
+  ),
   locations: (
     <>
       <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />

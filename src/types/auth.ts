@@ -24,6 +24,9 @@ export interface AuthUser {
 export interface AuthTokenResponse {
   token: string;
   expiresAt: string;
+  // Present once the backend issues refresh tokens; older backends omit them.
+  refreshToken?: string;
+  refreshExpiresAt?: string;
 }
 
 export interface GoogleLoginRequest {

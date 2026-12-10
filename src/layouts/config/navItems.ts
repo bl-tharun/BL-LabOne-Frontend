@@ -14,6 +14,7 @@ const ORG_WIDE_CODES = new Set(['CEO', 'CTO', 'COO']);
 const LAB_AND_ENG_LEAD_CODES = new Set(['COE_HEAD', 'ENG_LEAD', 'ASST_PRACTICE_HEAD']);
 
 const HOME_PAGE_ROUTES: Record<string, string> = {
+  overview: '/overview',
   reports: '/logs',
   approvals: '/approvals',
   'my-day': '/myday',
@@ -29,6 +30,7 @@ export function getNavGroups(user: AuthUser): NavGroup[] {
 
   if (ORG_WIDE_CODES.has(code)) {
     O.push(
+      { path: '/overview', key: 'overview', label: 'Executive overview', icon: 'overview' },
       { path: '/locations', key: 'locations', label: 'Locations', icon: 'locations' },
       { path: '/labs', key: 'labs', label: 'CoE labs', icon: 'labs' },
       { path: '/org', key: 'org', label: 'Organisation', icon: 'org' }
@@ -97,9 +99,14 @@ export function getNavGroups(user: AuthUser): NavGroup[] {
   ).filter((g) => g[1].length > 0);
 }
 
+export function getAllowedPaths(user: AuthUser): Set<string> {
+  return new Set(getNavGroups(user).flatMap(([, items]) => items.map((item) => item.path)));
+}
+
 export function resolveHomeRoute(user: AuthUser): string {
   const mapped = HOME_PAGE_ROUTES[user.homePage];
-  if (mapped) return mapped;
+  const allowed = getAllowedPaths(user);
+  if (mapped && allowed.has(mapped)) return mapped;
 
   const firstSidebarItem = getNavGroups(user)[0]?.[1]?.[0];
   return firstSidebarItem?.path || '/tasks';

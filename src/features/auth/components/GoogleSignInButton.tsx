@@ -38,8 +38,13 @@ export const GoogleSignInButton: React.FC = () => {
 
   return (
     <div>
-      <div style={{ opacity: isSubmitting ? 0.6 : 1, pointerEvents: isSubmitting ? 'none' : 'auto' }}>
-        {/* hosted_domain is a UI hint only; the backend enforces domain access */}
+      {isSubmitting ? (
+        <button type="button" className="btn primary gbtn" disabled aria-busy="true">
+          <span className="spinner" aria-hidden="true" />
+          Signing in to LabOne…
+        </button>
+      ) : (
+        /* hosted_domain is a UI hint only; the backend enforces domain access */
         <GoogleLogin
           hosted_domain="bridgelabz.com"
           text="continue_with"
@@ -48,7 +53,7 @@ export const GoogleSignInButton: React.FC = () => {
           onSuccess={handleSuccess}
           onError={() => setError('Google sign-in was cancelled or failed.')}
         />
-      </div>
+      )}
       {error && (
         <p className="err" style={{ marginTop: 10, maxWidth: 420 }}>
           {error}

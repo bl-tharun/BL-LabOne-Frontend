@@ -4,6 +4,8 @@ import type { AuthUser } from '@/types/auth';
 export interface AuthContextValue {
   currentUser: AuthUser | null;
   isLoading: boolean;
+  /** Set when a reload could not reach the server; the stored session is kept. */
+  restoreError: string | null;
   signInWithIdToken: (idToken: string) => Promise<AuthUser>;
   logout: () => void;
 }
