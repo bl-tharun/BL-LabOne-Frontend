@@ -1,0 +1,87 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AuthUser } from '@/types/auth';
+
+const createStorageMock = () => {
+  const store = new Map<string, string>();
+  return {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, String(value));
+    },
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+    clear: () => {
+      store.clear();
+    },
+  };
+};
+
+vi.stubGlobal('sessionStorage', createStorageMock());
+
+const { apiClient, getAccessToken, getRefreshToken, setAccessSession } = await import('../client');
+const { authApi } = await import('../authApi');
+
+const user = { id: 'u-1', fullName: 'Test Engineer' } as AuthUser;
+const inOneHour = () => new Date(Date.now() + 60 * 60 * 1000).toISOString();
+
+describe('authApi.restoreSession', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is signed out without calling the API when nothing is stored', async () => {
+    const get = vi.spyOn(apiClient, 'get');
+    await expect(authApi.restoreSession()).resolves.toEqual({ kind: 'signed-out' });
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('keeps the user signed in after a reload with a valid token', async () => {
+    const expiresAt = inOneHour();
+    setAccessSession('jwt', expiresAt, 'refresh-1');
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: user });
+
+    await expect(authApi.restoreSession()).resolves.toEqual({ kind: 'signed-in', user, expiresAt });
+  });
+
+  it('keeps the stored session when the server cannot be reached', async () => {
+    setAccessSession('jwt', inOneHour(), 'refresh-1');
+    vi.spyOn(apiClient, 'get').mockRejectedValue({ status: 0, message: 'timeout' });
+
+    const result = await authApi.restoreSession();
+    expect(result.kind).toBe('unreachable');
+    expect(getAccessToken()).toBe('jwt');
+    expect(getRefreshToken()).toBe('refresh-1');
+  });
+
+  it('clears the session when /me is rejected with 401', async () => {
+    setAccessSession('jwt', inOneHour(), 'refresh-1');
+    vi.spyOn(apiClient, 'get').mockRejectedValue({ status: 401, message: 'Unauthorized' });
+
+    await expect(authApi.restoreSession()).resolves.toEqual({ kind: 'signed-out' });
+    expect(getAccessToken()).toBeNull();
+    expect(getRefreshToken()).toBeNull();
+  });
+
+  it('renews an expired JWT with the refresh token before loading /me', async () => {
+    setAccessSession('old-jwt', new Date(Date.now() - 1000).toISOString(), 'refresh-1');
+    const newExpiry = new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString();
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: { token: 'new-jwt', expiresAt: newExpiry, refreshToken: 'refresh-2' },
+    });
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: user });
+
+    await expect(authApi.restoreSession()).resolves.toEqual({
+      kind: 'signed-in',
+      user,
+      expiresAt: newExpiry,
+    });
+    expect(post).toHaveBeenCalledWith('/auth/refresh', { refreshToken: 'refresh-1' });
+    expect(getAccessToken()).toBe('new-jwt');
+    expect(getRefreshToken()).toBe('refresh-2');
+  });
+});

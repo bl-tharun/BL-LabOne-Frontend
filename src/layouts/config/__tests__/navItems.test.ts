@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AuthUser } from '@/types/auth';
-import { getNavGroups, resolveHomeRoute } from '../navItems';
+import { getAllowedPaths, getNavGroups, resolveHomeRoute } from '../navItems';
 
 interface RoleCase {
   code: string;
@@ -39,9 +39,10 @@ const ROLE_CASES: RoleCase[] = [
     rank: 100,
     logsTime: false,
     scopeLevel: 'ORG',
-    homePage: 'reports',
-    expectedHomeRoute: '/logs',
+    homePage: 'overview',
+    expectedHomeRoute: '/overview',
     expectedKeys: [
+      'overview',
       'locations',
       'labs',
       'org',
@@ -61,9 +62,10 @@ const ROLE_CASES: RoleCase[] = [
     rank: 90,
     logsTime: false,
     scopeLevel: 'BELOW_CTO',
-    homePage: 'reports',
-    expectedHomeRoute: '/logs',
+    homePage: 'overview',
+    expectedHomeRoute: '/overview',
     expectedKeys: [
+      'overview',
       'locations',
       'labs',
       'org',
@@ -82,9 +84,10 @@ const ROLE_CASES: RoleCase[] = [
     rank: 80,
     logsTime: false,
     scopeLevel: 'ORG_BY_LOCATION',
-    homePage: 'reports',
-    expectedHomeRoute: '/logs',
+    homePage: 'overview',
+    expectedHomeRoute: '/overview',
     expectedKeys: [
+      'overview',
       'locations',
       'labs',
       'org',
@@ -181,8 +184,32 @@ describe('getNavGroups and resolveHomeRoute', () => {
   it('falls back to the first sidebar item when homePage is unknown', () => {
     const ceoWithUnknownHome = makeUser({
       ...ROLE_CASES[0],
-      homePage: 'overview',
+      homePage: 'unknown-page',
     });
-    expect(resolveHomeRoute(ceoWithUnknownHome)).toBe('/locations');
+    expect(resolveHomeRoute(ceoWithUnknownHome)).toBe('/overview');
+  });
+});
+
+describe('getAllowedPaths (route guard)', () => {
+  it.each(ROLE_CASES)('allows exactly the sidebar paths, home included, for $code', (roleCase) => {
+    const user = makeUser(roleCase);
+    const allowed = getAllowedPaths(user);
+    expect([...allowed].sort()).toEqual(roleCase.expectedKeys.map((key) => `/${key}`).sort());
+    expect(allowed.has(resolveHomeRoute(user))).toBe(true);
+  });
+
+  it('does not allow leader pages for an engineer', () => {
+    const se = makeUser(ROLE_CASES.find((c) => c.code === 'SE')!);
+    const allowed = getAllowedPaths(se);
+    for (const path of ['/approvals', '/assign', '/audit', '/users', '/locations']) {
+      expect(allowed.has(path)).toBe(false);
+    }
+  });
+});
+
+describe('resolveHomeRoute with the older reports home page', () => {
+  it('still sends leaders to the daily report until the backend moves them to overview', () => {
+    const ceo = makeUser({ ...ROLE_CASES[0], homePage: 'reports' });
+    expect(resolveHomeRoute(ceo)).toBe('/logs');
   });
 });

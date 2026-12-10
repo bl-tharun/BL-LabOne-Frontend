@@ -3,8 +3,9 @@ import type { AuthUser } from '@/types/auth';
 import { authApi } from '@/services/api/authApi';
 import {
   clearStoredSession,
-  EXPIRES_STORAGE_KEY,
   getAccessToken,
+  getRefreshToken,
+  getStoredExpiresAt,
   setOnUnauthorized,
 } from '@/services/api/client';
 import { AuthContext } from './auth';
@@ -14,14 +15,18 @@ const REFRESH_BUFFER_MS = 3 * 60 * 1000;
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(getAccessToken()));
-  const [expiresAt, setExpiresAt] = useState<string | null>(() =>
-    sessionStorage.getItem(EXPIRES_STORAGE_KEY)
-  );
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [expiresAt, setExpiresAt] = useState<string | null>(() => getStoredExpiresAt());
 
   const logout = useCallback(() => {
+    const refreshToken = getRefreshToken();
     clearStoredSession();
     setExpiresAt(null);
     setCurrentUser(null);
+    if (refreshToken) {
+      // Best effort: the user is signed out locally even if the server can't be reached.
+      authApi.logout(refreshToken).catch(() => undefined);
+    }
   }, []);
 
   useEffect(() => {
@@ -32,27 +37,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => setOnUnauthorized(null);
   }, []);
 
-  // On page reload, if a token exists in sessionStorage, fetch fresh /me
+  // Another tab renewed the shared session; reschedule this tab's refresh timer.
+  useEffect(() => authApi.onSessionRotated((session) => setExpiresAt(session.expiresAt)), []);
+
+  // On page reload, restore the session from sessionStorage
   useEffect(() => {
-    const token = getAccessToken();
-    if (!token) return;
+    if (!getAccessToken()) return;
 
     let cancelled = false;
-    authApi
-      .getMe()
-      .then((user) => {
-        if (!cancelled) setCurrentUser(user);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          clearStoredSession();
-          setExpiresAt(null);
-          setCurrentUser(null);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
+    authApi.restoreSession().then((result) => {
+      if (cancelled) return;
+      if (result.kind === 'signed-in') {
+        setExpiresAt(result.expiresAt);
+        setCurrentUser(result.user);
+      } else if (result.kind === 'unreachable') {
+        setRestoreError(result.message);
+      } else {
+        setExpiresAt(null);
+      }
+      setIsLoading(false);
+    });
 
     return () => {
       cancelled = true;
@@ -70,7 +74,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       authApi
         .refreshToken()
         .then((res) => setExpiresAt(res.expiresAt))
-        .catch(() => logout());
+        .catch((err) => {
+          // A network error leaves the session as is; the next request retries or gets a 401.
+          if (authApi.isSessionRejected(err)) logout();
+        });
     }, delay);
 
     return () => window.clearTimeout(timer);
@@ -80,12 +87,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const tokenRes = await authApi.loginWithGoogle({ idToken });
     setExpiresAt(tokenRes.expiresAt);
     const user = await authApi.getMe();
+    setRestoreError(null);
     setCurrentUser(user);
     return user;
   }, []);
 
   return (
-    <AuthContext.Provider value={{ currentUser, isLoading, signInWithIdToken, logout }}>
+    <AuthContext.Provider
+      value={{ currentUser, isLoading, restoreError, signInWithIdToken, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -14,6 +14,7 @@ const ORG_WIDE_CODES = new Set(['CEO', 'CTO', 'COO']);
 const LAB_AND_ENG_LEAD_CODES = new Set(['COE_HEAD', 'ENG_LEAD', 'ASST_PRACTICE_HEAD']);
 
 const HOME_PAGE_ROUTES: Record<string, string> = {
+  overview: '/overview',
   reports: '/logs',
   approvals: '/approvals',
   'my-day': '/myday',
@@ -29,6 +30,7 @@ export function getNavGroups(user: AuthUser): NavGroup[] {
 
   if (ORG_WIDE_CODES.has(code)) {
     O.push(
+      { path: '/overview', key: 'overview', label: 'Executive overview', icon: 'overview' },
       { path: '/locations', key: 'locations', label: 'Locations', icon: 'locations' },
       { path: '/labs', key: 'labs', label: 'CoE labs', icon: 'labs' },
       { path: '/org', key: 'org', label: 'Organisation', icon: 'org' }

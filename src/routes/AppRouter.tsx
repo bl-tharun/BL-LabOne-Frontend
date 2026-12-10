@@ -29,7 +29,7 @@ const RoleGuard: React.FC<RoleGuardProps> = ({ allowed, fallback, children }) =>
   allowed ? children : <Navigate to={fallback} replace />;
 
 export const AppRouter: React.FC = () => {
-  const { currentUser, isLoading } = useAuth();
+  const { currentUser, isLoading, restoreError } = useAuth();
 
   if (isLoading) {
     return (
@@ -37,6 +37,19 @@ export const AppRouter: React.FC = () => {
         <div className="page-loader-inner">
           <span className="spinner" aria-hidden="true" />
           <span>Loading LabOne…</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser && restoreError) {
+    return (
+      <div className="page-loader" role="alert">
+        <div className="page-loader-inner">
+          <span>{restoreError}</span>
+          <button type="button" className="btn primary" onClick={() => window.location.reload()}>
+            Try again
+          </button>
         </div>
       </div>
     );
@@ -74,6 +87,10 @@ export const AppRouter: React.FC = () => {
           <Route path="/projects" element={guard('/projects', <MyProjectsPage />)} />
           <Route path="/profile" element={guard('/profile', <MyProfilePage />)} />
 
+          <Route
+            path="/overview"
+            element={guard('/overview', <NavPlaceholder title="Executive overview" />)}
+          />
           <Route path="/locations" element={guard('/locations', <NavPlaceholder title="Locations" />)} />
           <Route path="/labs" element={guard('/labs', <NavPlaceholder title="CoE labs" />)} />
           <Route path="/org" element={guard('/org', <NavPlaceholder title="Organisation" />)} />
