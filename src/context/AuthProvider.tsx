@@ -1,15 +1,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { AuthUser } from '@/types/auth';
 import { authApi } from '@/services/api/authApi';
-import { clearStoredSession, setOnUnauthorized } from '@/services/api/client';
+import {
+  clearStoredSession,
+  EXPIRES_STORAGE_KEY,
+  getAccessToken,
+  setOnUnauthorized,
+} from '@/services/api/client';
 import { AuthContext } from './auth';
 
 const REFRESH_BUFFER_MS = 3 * 60 * 1000;
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
-  const [isLoading] = useState<boolean>(false);
-  const [expiresAt, setExpiresAt] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(getAccessToken()));
+  const [expiresAt, setExpiresAt] = useState<string | null>(() =>
+    sessionStorage.getItem(EXPIRES_STORAGE_KEY)
+  );
 
   const logout = useCallback(() => {
     clearStoredSession();
@@ -25,7 +32,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => setOnUnauthorized(null);
   }, []);
 
-  // Proactively refresh the 8-hour Bearer JWT before expiresAt while the app is open
+  // On page reload, if a token exists in sessionStorage, fetch fresh /me
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token) return;
+
+    let cancelled = false;
+    authApi
+      .getMe()
+      .then((user) => {
+        if (!cancelled) setCurrentUser(user);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          clearStoredSession();
+          setExpiresAt(null);
+          setCurrentUser(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Proactively refresh before expiresAt while the tab is open
   useEffect(() => {
     if (!currentUser || !expiresAt) return;
     const expiryMs = Date.parse(expiresAt);

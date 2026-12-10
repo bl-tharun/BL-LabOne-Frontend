@@ -498,3 +498,41 @@ details.tgrp[open] summary h3::after { content: 'Hide'; }
   .stack td:empty { display: none; }
   .stack td.num { text-align: start; }
 }
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  display: inline-block;
+  animation: spin 0.7s linear infinite;
+  flex: none;
+}
+
+.page-loader {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.page-loader-inner {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.page-loader .spinner {
+  width: 24px;
+  height: 24px;
+  border-width: 2.5px;
+  color: var(--brand);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,31 +1,48 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import { AxiosError, type AxiosResponse } from 'axios';
 import {
   apiClient,
   getAccessToken,
-  setAccessToken,
+  setAccessSession,
   setOnUnauthorized,
 } from '../client';
-import { ENDPOINTS } from '../endpoints';
+
+const createStorageMock = () => {
+  const store = new Map<string, string>();
+  return {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, String(value));
+    },
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+    clear: () => {
+      store.clear();
+    },
+  };
+};
+
+vi.stubGlobal('sessionStorage', createStorageMock());
 
 describe('apiClient 401 handling', () => {
   beforeEach(() => {
-    setAccessToken(null);
+    sessionStorage.clear();
   });
 
-  it('clears the in-memory token and triggers onUnauthorized on 401 from /auth/refresh', async () => {
-    setAccessToken('expired-jwt');
+  it('clears the sessionStorage token and triggers onUnauthorized on 401', async () => {
+    setAccessSession('expired-jwt', '2026-12-10T19:00:00Z');
     const onUnauthorized = vi.fn();
     setOnUnauthorized(onUnauthorized);
 
     const error = new AxiosError(
       'Unauthorized',
       'ERR_BAD_REQUEST',
-      { url: ENDPOINTS.AUTH.REFRESH } as InternalAxiosRequestConfig,
+      undefined,
       undefined,
       {
         status: 401,
-        data: { title: 'Unauthorized', detail: 'Authentication required' },
+        data: { title: 'Unauthorized', detail: 'Token expired' },
       } as AxiosResponse
     );
 
@@ -37,7 +54,7 @@ describe('apiClient 401 handling', () => {
 
     await expect(rejectedHandler(error)).rejects.toMatchObject({
       status: 401,
-      message: 'Authentication required',
+      message: 'Token expired',
     });
     expect(getAccessToken()).toBeNull();
     expect(onUnauthorized).toHaveBeenCalledTimes(1);

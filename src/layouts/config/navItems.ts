@@ -97,9 +97,14 @@ export function getNavGroups(user: AuthUser): NavGroup[] {
   ).filter((g) => g[1].length > 0);
 }
 
+export function getAllowedPaths(user: AuthUser): Set<string> {
+  return new Set(getNavGroups(user).flatMap(([, items]) => items.map((item) => item.path)));
+}
+
 export function resolveHomeRoute(user: AuthUser): string {
   const mapped = HOME_PAGE_ROUTES[user.homePage];
-  if (mapped) return mapped;
+  const allowed = getAllowedPaths(user);
+  if (mapped && allowed.has(mapped)) return mapped;
 
   const firstSidebarItem = getNavGroups(user)[0]?.[1]?.[0];
   return firstSidebarItem?.path || '/tasks';

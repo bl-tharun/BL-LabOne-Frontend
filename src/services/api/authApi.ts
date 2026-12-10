@@ -1,11 +1,11 @@
 import type { AuthTokenResponse, AuthUser, GoogleLoginRequest } from '@/types/auth';
-import { apiClient, setAccessToken } from './client';
+import { apiClient, setAccessSession } from './client';
 import { ENDPOINTS } from './endpoints';
 
 export const authApi = {
   async loginWithGoogle(payload: GoogleLoginRequest): Promise<AuthTokenResponse> {
     const { data } = await apiClient.post<AuthTokenResponse>(ENDPOINTS.AUTH.GOOGLE, payload);
-    setAccessToken(data.token);
+    setAccessSession(data.token, data.expiresAt);
     return data;
   },
 
@@ -16,7 +16,7 @@ export const authApi = {
 
   async refreshToken(): Promise<AuthTokenResponse> {
     const { data } = await apiClient.post<AuthTokenResponse>(ENDPOINTS.AUTH.REFRESH);
-    setAccessToken(data.token);
+    setAccessSession(data.token, data.expiresAt);
     return data;
   },
 };

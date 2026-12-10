@@ -1,13 +1,77 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>bl-labone-frontend</title>
+    <title>LabOne · Bridgelabz</title>
+    <script>
+      try {
+        var t = localStorage.getItem('labone-theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.dataset.theme = t;
+        }
+      } catch (e) {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #f5f7f6;
+      }
+      #boot-loader {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font: 500 14px/1.5 Inter, system-ui, -apple-system, sans-serif;
+        color: #56615b;
+        background: #f5f7f6;
+      }
+      :root[data-theme='dark'],
+      :root[data-theme='dark'] body,
+      :root[data-theme='dark'] #boot-loader {
+        color: #9ba69f;
+        background: #0a0c0b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']),
+        :root:not([data-theme='light']) body,
+        :root:not([data-theme='light']) #boot-loader {
+          color: #9ba69f;
+          background: #0a0c0b;
+        }
+      }
+      .boot-spin {
+        width: 24px;
+        height: 24px;
+        border: 2.5px solid rgba(13, 107, 67, 0.2);
+        border-top-color: #0d6b43;
+        border-radius: 50%;
+        animation: bootspin 0.7s linear infinite;
+        margin: 0 auto 10px;
+      }
+      @keyframes bootspin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot-loader" role="status" aria-live="polite">
+        <div style="text-align: center">
+          <div class="boot-spin"></div>
+          <div>Loading LabOne…</div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
