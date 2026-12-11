@@ -10,6 +10,7 @@ import { useToast } from '@/context/toast';
 import { usePagedList } from '@/hooks/usePagedList';
 import { coeLabsApi } from '@/services/api/coeLabsApi';
 import { locationsApi } from '@/services/api/locationsApi';
+import { fetchAllPages } from '@/services/api/fetchAllPages';
 import { usersApi } from '@/services/api/usersApi';
 import type { CoeLabResponse, LocationResponse } from '@/types/org';
 import type { AppUserResponse } from '@/types/people';
@@ -43,11 +44,11 @@ export const CoeLabsPage: React.FC = () => {
     const controller = new AbortController();
     Promise.all([
       locationsApi.list({ size: 100 }, controller.signal).catch(() => null),
-      usersApi.list({ size: 200, status: 'ACTIVE' }, controller.signal).catch(() => null),
+      fetchAllPages(usersApi.list, { status: 'ACTIVE' }, controller.signal).catch(() => null),
     ]).then(([locsRes, usersRes]) => {
       if (controller.signal.aborted) return;
       if (locsRes) setLocations(locsRes.content);
-      if (usersRes) setUsers(usersRes.content);
+      if (usersRes) setUsers(usersRes);
     });
     return () => controller.abort();
   }, [pageMeta.totalElements]);

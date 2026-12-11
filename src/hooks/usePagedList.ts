@@ -123,6 +123,12 @@ export function usePagedList<
       .current(activeParams, controller.signal)
       .then((response) => {
         if (!active || controller.signal.aborted) return;
+        // After deleting the last row of the last page, step back to the new last page.
+        const lastPage = response.page.totalPages - 1;
+        if (response.content.length === 0 && lastPage >= 0 && activeParams.page! > lastPage) {
+          setPageState(lastPage);
+          return;
+        }
         setData(response);
         setError(null);
         setSettledKey(requestKey);

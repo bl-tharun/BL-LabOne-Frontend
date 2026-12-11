@@ -24,8 +24,11 @@ describe('rolePermissions', () => {
   const coo = makeUser('u-coo', 'COO', 90);
   const cto = makeUser('u-cto', 'CTO', 90);
   const coeHead = makeUser('u-head', 'COE_HEAD', 70);
-  const engLead = makeUser('u-eng', 'ENG_HEAD', 50);
-  const modLead = makeUser('u-mod', 'MODULE_LEAD', 40);
+  const engLead = makeUser('u-eng', 'ENG_LEAD', 60);
+  const aph = makeUser('u-aph', 'ASST_PRACTICE_HEAD', 40);
+  const se = { id: 'u-se', designationCode: 'SE' };
+  const ctoTarget = { id: 'u-cto', designationCode: 'CTO' };
+  const cooTarget = { id: 'u-coo', designationCode: 'COO' };
 
   it('enforces location and CoE lab management rules', () => {
     expect(canManageLocations(ceo)).toBe(true);
@@ -38,23 +41,35 @@ describe('rolePermissions', () => {
   });
 
   it('enforces rank rules for adding, editing, deleting, and status toggling', () => {
+    // Only MANAGE_PEOPLE holders add people, whatever their rank.
     expect(canAddPeople(coeHead)).toBe(true);
+    expect(canAddPeople(aph)).toBe(true);
     expect(canAddPeople(engLead)).toBe(false);
 
-    expect(canManagePerson(ceo, { id: 'u-cto' }, 90)).toBe(true);
-    expect(canManagePerson(coeHead, { id: 'u-se' }, 20)).toBe(true);
-    expect(canManagePerson(coeHead, { id: 'u-cto' }, 90)).toBe(false);
-    expect(canDeletePerson(ceo, { id: 'u-ceo' }, 100)).toBe(false);
-    expect(canDeletePerson(ceo, { id: 'u-se' }, 20)).toBe(true);
+    expect(canManagePerson(ceo, ctoTarget, 90)).toBe(true);
+    expect(canManagePerson(coeHead, se, 20)).toBe(true);
+    expect(canManagePerson(aph, se, 20)).toBe(true);
+    expect(canManagePerson(engLead, se, 20)).toBe(false);
+    expect(canManagePerson(coeHead, ctoTarget, 90)).toBe(false);
+    // C-level peers can't act on each other.
+    expect(canManagePerson(cto, cooTarget, 80)).toBe(false);
+    expect(canManagePerson(coo, ctoTarget, 90)).toBe(false);
+    // Unknown target rank (designations still loading) allows nothing.
+    expect(canManagePerson(coeHead, se, undefined)).toBe(false);
 
-    expect(canToggleUserStatus(ceo, 'u-se')).toBe(true);
-    expect(canToggleUserStatus(ceo, 'u-ceo')).toBe(false);
-    expect(canToggleUserStatus(cto, 'u-se')).toBe(false);
+    expect(canDeletePerson(ceo, { id: 'u-ceo', designationCode: 'CEO' }, 100)).toBe(false);
+    expect(canDeletePerson(ceo, se, 20)).toBe(true);
+
+    expect(canToggleUserStatus(ceo, se, 20)).toBe(true);
+    expect(canToggleUserStatus(ceo, { id: 'u-ceo', designationCode: 'CEO' }, 100)).toBe(false);
+    expect(canToggleUserStatus(cto, se, 20)).toBe(true);
+    expect(canToggleUserStatus(engLead, se, 20)).toBe(false);
   });
 
-  it('allows skill edits for self or lower-ranked reports from module lead up', () => {
-    expect(canEditUserSkills(modLead, 'u-se', 20)).toBe(true);
-    expect(canEditUserSkills(modLead, 'u-head', 70)).toBe(false);
-    expect(canEditUserSkills(makeUser('u-se', 'SE', 20), 'u-se', 20)).toBe(true);
+  it('allows skill edits for self, or for people the actor can manage', () => {
+    expect(canEditUserSkills(coeHead, se, 20)).toBe(true);
+    expect(canEditUserSkills(coeHead, { id: 'u-cto', designationCode: 'CTO' }, 90)).toBe(false);
+    expect(canEditUserSkills(engLead, se, 20)).toBe(false);
+    expect(canEditUserSkills(makeUser('u-se', 'SE', 20), se, 20)).toBe(true);
   });
 });

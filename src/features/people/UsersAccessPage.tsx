@@ -137,7 +137,7 @@ export const UsersAccessPage: React.FC = () => {
                   : undefined;
                 const lab = person.coeLabId ? lookups.coeLabMap.get(person.coeLabId) : undefined;
                 const mgr = person.managerId ? lookups.userMap.get(person.managerId) : undefined;
-                const targetRank = des?.rank ?? 0;
+                const targetRank = des?.rank;
                 const isSelf = person.id === currentUser.id;
 
                 return (
@@ -166,7 +166,7 @@ export const UsersAccessPage: React.FC = () => {
                           onClick={() => setEditing(person)}
                         />
                       )}
-                      {!isSelf && canToggleUserStatus(currentUser, person.id) && (
+                      {!isSelf && canToggleUserStatus(currentUser, person, targetRank) && (
                         <Button
                           size="small"
                           disabled={togglingId === person.id}

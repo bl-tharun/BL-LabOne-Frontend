@@ -205,7 +205,7 @@ export const PeoplePage: React.FC = () => {
                   : undefined;
                 const lab = person.coeLabId ? lookups.coeLabMap.get(person.coeLabId) : undefined;
                 const mgr = person.managerId ? lookups.userMap.get(person.managerId) : undefined;
-                const targetRank = des?.rank ?? 0;
+                const targetRank = des?.rank;
                 const canEdit = canManagePerson(currentUser, person, targetRank);
                 const canDel = canDeletePerson(currentUser, person, targetRank);
 

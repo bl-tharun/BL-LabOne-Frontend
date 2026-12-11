@@ -10,6 +10,11 @@ export interface ModalProps {
 export const Modal: React.FC<ModalProps> = ({ title, onClose, wide = false, children }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  // Callers pass inline onClose; a ref keeps the focus effect from re-running on every parent render.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
@@ -20,7 +25,7 @@ export const Modal: React.FC<ModalProps> = ({ title, onClose, wide = false, chil
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -30,7 +35,7 @@ export const Modal: React.FC<ModalProps> = ({ title, onClose, wide = false, chil
         previousFocus.focus();
       }
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div

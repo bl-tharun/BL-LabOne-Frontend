@@ -60,11 +60,11 @@ export const PersonDetailPage: React.FC = () => {
   const loc = person.locationId ? lookups.locationMap.get(person.locationId) : undefined;
   const lab = person.coeLabId ? lookups.coeLabMap.get(person.coeLabId) : undefined;
   const mgr = person.managerId ? lookups.userMap.get(person.managerId) : undefined;
-  const targetRank = des?.rank ?? 0;
+  const targetRank = des?.rank;
 
   const canEdit = canManagePerson(currentUser, person, targetRank);
   const canDel = canDeletePerson(currentUser, person, targetRank);
-  const canSkills = canEditUserSkills(currentUser, person.id, targetRank);
+  const canSkills = canEditUserSkills(currentUser, person, targetRank);
   const directReports = lookups.allUsers.filter((u) => u.managerId === person.id);
 
   return (

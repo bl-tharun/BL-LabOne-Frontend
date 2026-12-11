@@ -73,7 +73,9 @@ export const PersonFormModal: React.FC<PersonFormModalProps> = ({
   );
   const [baseCode, setBaseCode] = useState(person?.baseCode ?? '');
   const [managerId, setManagerId] = useState(person?.managerId ?? '');
-  const [capacityHours, setCapacityHours] = useState(String(person?.capacityHours ?? 40));
+  const [capacityHours, setCapacityHours] = useState(
+    person ? (person.capacityHours != null ? String(person.capacityHours) : '') : '40'
+  );
   const [qualification, setQualification] = useState(person?.qualification ?? '');
   const [branch, setBranch] = useState(person?.branch ?? '');
   const [totalExpMonths, setTotalExpMonths] = useState(

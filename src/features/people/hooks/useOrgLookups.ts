@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { coeLabsApi } from '@/services/api/coeLabsApi';
 import { designationsApi } from '@/services/api/designationsApi';
+import { fetchAllPages } from '@/services/api/fetchAllPages';
 import { locationsApi } from '@/services/api/locationsApi';
 import { usersApi } from '@/services/api/usersApi';
 import type { CoeLabResponse, DesignationResponse, LocationResponse } from '@/types/org';
@@ -31,13 +32,13 @@ export function useOrgLookups(): OrgLookups {
       locationsApi.list({ size: 100, sort: 'name,asc' }, controller.signal).catch(() => null),
       coeLabsApi.list({ size: 100, sort: 'name,asc' }, controller.signal).catch(() => null),
       designationsApi.list({ size: 50, sort: 'rank,desc' }, controller.signal).catch(() => null),
-      usersApi.list({ size: 200, sort: 'fullName,asc' }, controller.signal).catch(() => null),
+      fetchAllPages(usersApi.list, { sort: 'fullName,asc' }, controller.signal).catch(() => null),
     ]).then(([locRes, labRes, desRes, usrRes]) => {
       if (controller.signal.aborted) return;
       if (locRes) setLocations(locRes.content);
       if (labRes) setCoeLabs(labRes.content);
       if (desRes) setDesignations(desRes.content);
-      if (usrRes) setAllUsers(usrRes.content);
+      if (usrRes) setAllUsers(usrRes);
     });
     return () => controller.abort();
   }, [seq]);

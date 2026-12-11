@@ -25,13 +25,28 @@ export interface SkillsModalProps {
 }
 
 export const SkillsModal: React.FC<SkillsModalProps> = ({ person, onSaved, onClose }) => {
+  const [addedSkills, setAddedSkills] = useState<string[]>([]);
+  const [newSkill, setNewSkill] = useState('');
   const allSkillNames = useMemo(() => {
     const names = new Set(DEFAULT_SKILLS);
     for (const s of person.skills) {
       names.add(s.skillName);
     }
+    for (const name of addedSkills) {
+      names.add(name);
+    }
     return [...names];
-  }, [person.skills]);
+  }, [person.skills, addedSkills]);
+
+  const handleAddSkill = () => {
+    const name = newSkill.trim();
+    if (!name) return;
+    const existing = allSkillNames.find((s) => s.toLowerCase() === name.toLowerCase());
+    if (!existing) setAddedSkills((prev) => [...prev, name]);
+    const key = existing ?? name;
+    setLevels((prev) => ({ ...prev, [key]: prev[key] || 1 }));
+    setNewSkill('');
+  };
 
   const [levels, setLevels] = useState<Record<string, number>>(() => {
     const initial: Record<string, number> = {};
@@ -90,6 +105,26 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({ person, onSaved, onClo
               </select>
             </label>
           ))}
+        </div>
+
+        <div className="row" style={{ marginTop: 14 }}>
+          <input
+            aria-label="New skill name"
+            placeholder="Add another skill"
+            maxLength={80}
+            value={newSkill}
+            disabled={isSaving}
+            onChange={(event) => setNewSkill(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                handleAddSkill();
+              }
+            }}
+          />
+          <Button onClick={handleAddSkill} disabled={isSaving || !newSkill.trim()}>
+            Add skill
+          </Button>
         </div>
 
         {formError && (
