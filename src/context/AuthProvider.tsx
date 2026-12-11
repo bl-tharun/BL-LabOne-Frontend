@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import type { AuthUser } from '@/types/auth';
+import type { AuthTokenResponse, AuthUser } from '@/types/auth';
 import { authApi } from '@/services/api/authApi';
 import {
   clearStoredSession,
@@ -83,18 +83,47 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.clearTimeout(timer);
   }, [currentUser, expiresAt, logout]);
 
-  const signInWithIdToken = useCallback(async (idToken: string): Promise<AuthUser> => {
-    const tokenRes = await authApi.loginWithGoogle({ idToken });
+  const completeSignIn = useCallback(async (tokenRes: AuthTokenResponse): Promise<AuthUser> => {
+    let user: AuthUser;
+    try {
+      user = await authApi.getMe();
+    } catch (err) {
+      // Don't leave tokens behind that a reload would silently sign in with.
+      clearStoredSession();
+      throw err;
+    }
     setExpiresAt(tokenRes.expiresAt);
-    const user = await authApi.getMe();
     setRestoreError(null);
     setCurrentUser(user);
     return user;
   }, []);
 
+  const signInWithIdToken = useCallback(
+    async (idToken: string): Promise<AuthUser> => {
+      const tokenRes = await authApi.loginWithGoogle({ idToken });
+      return completeSignIn(tokenRes);
+    },
+    [completeSignIn]
+  );
+
+  const signInWithDevAccount = useCallback(
+    async (email: string, secret: string): Promise<AuthUser> => {
+      const tokenRes = await authApi.loginWithDevSignIn({ email }, secret);
+      return completeSignIn(tokenRes);
+    },
+    [completeSignIn]
+  );
+
   return (
     <AuthContext.Provider
-      value={{ currentUser, isLoading, restoreError, signInWithIdToken, logout }}
+      value={{
+        currentUser,
+        isLoading,
+        restoreError,
+        signInWithIdToken,
+        signInWithDevAccount,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>
