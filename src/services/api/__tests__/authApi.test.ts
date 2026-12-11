@@ -85,3 +85,52 @@ describe('authApi.restoreSession', () => {
     expect(getRefreshToken()).toBe('refresh-2');
   });
 });
+
+describe('authApi.loginWithDevSignIn', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('posts normalized email with secret header and stores the session tokens', async () => {
+    const expiresAt = inOneHour();
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({
+      data: {
+        token: 'dev-jwt',
+        expiresAt,
+        refreshToken: 'dev-refresh',
+        refreshExpiresAt: '2026-12-18T10:00:00Z',
+      },
+    });
+
+    const res = await authApi.loginWithDevSignIn(
+      { email: '  Tharun@BL.TEST ' },
+      'staging-secret'
+    );
+
+    expect(post).toHaveBeenCalledWith(
+      '/auth/dev-sign-in',
+      { email: 'tharun@bl.test' },
+      { headers: { 'X-Dev-Sign-In-Secret': 'staging-secret' }, timeout: 60_000 }
+    );
+    expect(res.token).toBe('dev-jwt');
+    expect(getAccessToken()).toBe('dev-jwt');
+    expect(getRefreshToken()).toBe('dev-refresh');
+  });
+
+  it('does not store session tokens when dev-sign-in fails', async () => {
+    vi.spyOn(apiClient, 'post').mockRejectedValue({
+      status: 401,
+      message: 'You do not have access to LabOne from dev-sign-in',
+    });
+
+    await expect(
+      authApi.loginWithDevSignIn({ email: 'unknown@bl.test' }, 'bad-secret')
+    ).rejects.toMatchObject({ status: 401 });
+    expect(getAccessToken()).toBeNull();
+    expect(getRefreshToken()).toBeNull();
+  });
+});

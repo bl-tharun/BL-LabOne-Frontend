@@ -33,6 +33,10 @@ export interface GoogleLoginRequest {
   idToken: string;
 }
 
+export interface DevSignInRequest {
+  email: string;
+}
+
 export interface FieldError {
   field: string;
   message: string;
