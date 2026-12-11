@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { env } from '@/config/env';
 import { useAuth } from '@/context/auth';
 import type { ApiError } from '@/types/auth';
 import {
@@ -26,8 +25,7 @@ export const DevSignInPanel: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const secretRef = useRef<HTMLInputElement>(null);
-  const hasEnvSecret = Boolean(env.devSignInSecretKey);
-  const resolvedSecret = hasEnvSecret ? env.devSignInSecretKey : secretInput.trim();
+  const resolvedSecret = secretInput.trim();
   const isSubmitting = activeEmail !== null;
 
   const submitSignIn = async (targetEmail: string) => {
@@ -72,10 +70,7 @@ export const DevSignInPanel: React.FC = () => {
       <div className="divider">or sign in as a test user</div>
 
       <p className="note" style={{ margin: 0 }}>
-        Staging only · <code>@bl.test</code> accounts.
-        {hasEnvSecret
-          ? ' Secret loaded from local env.'
-          : ' Enter the staging secret below (never stored).'}
+        Staging only · <code>@bl.test</code> accounts. Enter the staging secret below (never stored).
       </p>
 
       <div>
@@ -124,7 +119,7 @@ export const DevSignInPanel: React.FC = () => {
       </div>
 
       <form className="dev-signin-form" onSubmit={handleFormSubmit} noValidate>
-        <div className={hasEnvSecret ? 'dev-signin-row' : 'f2'}>
+        <div className="f2">
           <label className="f" style={{ marginBottom: 0 }}>
             <span>Test account email</span>
             <input
@@ -138,21 +133,19 @@ export const DevSignInPanel: React.FC = () => {
             />
           </label>
 
-          {!hasEnvSecret && (
-            <label className="f" style={{ marginBottom: 0 }}>
-              <span>Test sign-in secret</span>
-              <input
-                ref={secretRef}
-                type="password"
-                name="devSecret"
-                autoComplete="off"
-                placeholder="X-Dev-Sign-In-Secret"
-                value={secretInput}
-                disabled={isSubmitting}
-                onChange={(event) => setSecretInput(event.target.value)}
-              />
-            </label>
-          )}
+          <label className="f" style={{ marginBottom: 0 }}>
+            <span>Test sign-in secret</span>
+            <input
+              ref={secretRef}
+              type="password"
+              name="devSecret"
+              autoComplete="off"
+              placeholder="X-Dev-Sign-In-Secret"
+              value={secretInput}
+              disabled={isSubmitting}
+              onChange={(event) => setSecretInput(event.target.value)}
+            />
+          </label>
         </div>
 
         <div className="row">

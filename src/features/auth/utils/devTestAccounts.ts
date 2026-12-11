@@ -9,17 +9,17 @@ const STORAGE_KEY = 'labone-dev-test-accounts';
 const DEV_EMAIL_PATTERN = /^[^\s@]+@bl\.test$/i;
 
 export const DEFAULT_TEST_ACCOUNTS: readonly SavedTestAccount[] = [
-  { email: 'tharun@bl.test', label: 'Tharun', subtitle: 'CEO · tharun@bl.test', builtIn: true },
+  { email: 'tharun@bl.test', label: 'Tharun', subtitle: 'tharun@bl.test', builtIn: true },
   {
     email: 'krishna@bl.test',
     label: 'Krishna',
-    subtitle: 'Software Engineer (SE) · krishna@bl.test',
+    subtitle: 'krishna@bl.test',
     builtIn: true,
   },
   {
     email: 'abinaya@bl.test',
     label: 'Abinaya',
-    subtitle: 'Software Engineer (SE) · abinaya@bl.test',
+    subtitle: 'abinaya@bl.test',
     builtIn: true,
   },
 ];

@@ -1,9 +1,9 @@
 const rawApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
 const rawGoogleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
-const devSignInEnabled = import.meta.env.VITE_DEV_SIGN_IN?.trim().toLowerCase() === 'true';
-const rawDevSignInSecretKey = devSignInEnabled
-  ? import.meta.env.VITE_DEV_SIGN_IN_SECRET_KEY?.trim() || ''
-  : '';
+// Never on in a production-mode build: staging builds with `npm run build:staging` (--mode staging).
+const devSignInEnabled =
+  import.meta.env.MODE !== 'production' &&
+  import.meta.env.VITE_DEV_SIGN_IN?.trim().toLowerCase() === 'true';
 
 if (import.meta.env.PROD) {
   if (!rawApiBaseUrl) {
@@ -18,5 +18,4 @@ export const env = {
   apiBaseUrl: rawApiBaseUrl || 'http://localhost:8080/api/v1',
   googleClientId: rawGoogleClientId || '',
   devSignInEnabled,
-  devSignInSecretKey: rawDevSignInSecretKey,
 } as const;

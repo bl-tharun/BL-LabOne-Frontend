@@ -277,7 +277,6 @@ details pre { background: var(--soft); border: 1px solid var(--line); padding: 1
 .acct-rm:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .dev-signin { display: grid; gap: 12px; margin-top: 8px; }
 .dev-signin-form { display: grid; gap: 12px; }
-.dev-signin-row { max-width: 420px; }
 .grp { font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); margin: 14px 0 8px; }
 pre, .scroll { overflow-x: auto; }
 

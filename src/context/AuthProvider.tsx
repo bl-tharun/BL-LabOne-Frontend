@@ -84,8 +84,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [currentUser, expiresAt, logout]);
 
   const completeSignIn = useCallback(async (tokenRes: AuthTokenResponse): Promise<AuthUser> => {
+    let user: AuthUser;
+    try {
+      user = await authApi.getMe();
+    } catch (err) {
+      // Don't leave tokens behind that a reload would silently sign in with.
+      clearStoredSession();
+      throw err;
+    }
     setExpiresAt(tokenRes.expiresAt);
-    const user = await authApi.getMe();
     setRestoreError(null);
     setCurrentUser(user);
     return user;
