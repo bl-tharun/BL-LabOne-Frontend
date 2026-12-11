@@ -1,3 +1,5 @@
+export type { ApiError, FieldError } from './api';
+
 export interface Designation {
   code: string;
   name: string;
@@ -35,15 +37,4 @@ export interface GoogleLoginRequest {
 
 export interface DevSignInRequest {
   email: string;
-}
-
-export interface FieldError {
-  field: string;
-  message: string;
-}
-
-export interface ApiError {
-  status: number;
-  message: string;
-  fieldErrors?: FieldError[];
 }
