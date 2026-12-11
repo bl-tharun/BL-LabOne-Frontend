@@ -6,4 +6,22 @@ export const ENDPOINTS = {
     LOGOUT: '/auth/logout',
   },
   ME: '/me',
+  LOCATIONS: {
+    BASE: '/locations',
+    byId: (id: string) => `/locations/${encodeURIComponent(id)}`,
+  },
+  COE_LABS: {
+    BASE: '/coe-labs',
+    byId: (id: string) => `/coe-labs/${encodeURIComponent(id)}`,
+  },
+  DESIGNATIONS: {
+    BASE: '/designations',
+    byCode: (code: string) => `/designations/${encodeURIComponent(code)}`,
+  },
+  USERS: {
+    BASE: '/users',
+    byId: (id: string) => `/users/${encodeURIComponent(id)}`,
+    skills: (id: string) => `/users/${encodeURIComponent(id)}/skills`,
+    status: (id: string) => `/users/${encodeURIComponent(id)}/status`,
+  },
 } as const;

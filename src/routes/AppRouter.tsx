@@ -9,6 +9,14 @@ import { MyTimesheetPage } from '@/features/engineer/MyTimesheetPage';
 import { MyTasksPage } from '@/features/engineer/MyTasksPage';
 import { MyProjectsPage } from '@/features/engineer/MyProjectsPage';
 import { MyProfilePage } from '@/features/engineer/MyProfilePage';
+import { LocationsPage } from '@/features/org/LocationsPage';
+import { LocationDetailPage } from '@/features/org/LocationDetailPage';
+import { CoeLabsPage } from '@/features/org/CoeLabsPage';
+import { CoeLabDetailPage } from '@/features/org/CoeLabDetailPage';
+import { OrgPage } from '@/features/org/OrgPage';
+import { PeoplePage } from '@/features/people/PeoplePage';
+import { PersonDetailPage } from '@/features/people/PersonDetailPage';
+import { UsersAccessPage } from '@/features/people/UsersAccessPage';
 
 const NavPlaceholder: React.FC<{ title: string }> = ({ title }) => (
   <div className="head">
@@ -91,21 +99,21 @@ export const AppRouter: React.FC = () => {
             path="/overview"
             element={guard('/overview', <NavPlaceholder title="Executive overview" />)}
           />
-          <Route path="/locations" element={guard('/locations', <NavPlaceholder title="Locations" />)} />
-          <Route path="/labs" element={guard('/labs', <NavPlaceholder title="CoE labs" />)} />
-          <Route path="/org" element={guard('/org', <NavPlaceholder title="Organisation" />)} />
+          <Route path="/locations" element={guard('/locations', <LocationsPage />)} />
+          <Route path="/locations/:id" element={guard('/locations', <LocationDetailPage />)} />
+          <Route path="/labs" element={guard('/labs', <CoeLabsPage />)} />
+          <Route path="/labs/:id" element={guard('/labs', <CoeLabDetailPage />)} />
+          <Route path="/org" element={guard('/org', <OrgPage />)} />
           <Route path="/logs" element={guard('/logs', <NavPlaceholder title="Daily logs" />)} />
           <Route
             path="/approvals"
             element={guard('/approvals', <NavPlaceholder title="Timesheet approvals" />)}
           />
-          <Route path="/engineers" element={guard('/engineers', <NavPlaceholder title="People" />)} />
+          <Route path="/engineers" element={guard('/engineers', <PeoplePage />)} />
+          <Route path="/engineers/:id" element={guard('/engineers', <PersonDetailPage />)} />
           <Route path="/assign" element={guard('/assign', <NavPlaceholder title="Assign work" />)} />
           <Route path="/audit" element={guard('/audit', <NavPlaceholder title="Audit log" />)} />
-          <Route
-            path="/users"
-            element={guard('/users', <NavPlaceholder title="People and access" />)}
-          />
+          <Route path="/users" element={guard('/users', <UsersAccessPage />)} />
           <Route path="*" element={<Navigate to={defaultRoute} replace />} />
         </Route>
       </Routes>
