@@ -4,6 +4,7 @@ import {
   canAddPeople,
   canDeletePerson,
   canEditUserSkills,
+  canImportTeamSheet,
   canManageCoeLabs,
   canManageLocations,
   canManagePerson,
@@ -71,5 +72,14 @@ describe('rolePermissions', () => {
     expect(canEditUserSkills(coeHead, { id: 'u-cto', designationCode: 'CTO' }, 90)).toBe(false);
     expect(canEditUserSkills(engLead, se, 20)).toBe(false);
     expect(canEditUserSkills(makeUser('u-se', 'SE', 20), se, 20)).toBe(true);
+  });
+
+  it('allows team-sheet import only for the CEO', () => {
+    expect(canImportTeamSheet(ceo)).toBe(true);
+    expect(canImportTeamSheet(coo)).toBe(false);
+    expect(canImportTeamSheet(cto)).toBe(false);
+    expect(canImportTeamSheet(coeHead)).toBe(false);
+    expect(canImportTeamSheet(engLead)).toBe(false);
+    expect(canImportTeamSheet(aph)).toBe(false);
   });
 });

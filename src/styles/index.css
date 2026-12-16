@@ -545,3 +545,19 @@ details.tgrp[open] summary h3::after { content: 'Hide'; }
     transform: rotate(360deg);
   }
 }
+
+.upload-box {
+  border: 1px dashed var(--line2);
+  border-radius: var(--r);
+  padding: 16px;
+  background: var(--hover);
+  display: grid;
+  gap: 10px;
+}
+
+.upload-box input[type='file'] {
+  min-height: auto;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  background: var(--surface);
+}

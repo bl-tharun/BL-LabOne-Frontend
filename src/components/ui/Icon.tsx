@@ -21,7 +21,9 @@ export type IconName =
   | 'logout'
   | 'plus'
   | 'edit'
-  | 'trash';
+  | 'trash'
+  | 'upload'
+  | 'refresh';
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   overview: (
@@ -139,6 +141,18 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
   trash: <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" />,
+  upload: (
+    <>
+      <path d="M12 15V4M7 9l5-5 5 5" />
+      <path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" />
+    </>
+  ),
+  refresh: (
+    <>
+      <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+      <path d="M4 4v4h4" />
+    </>
+  ),
 };
 
 export const Icon: React.FC<{ name: IconName; className?: string }> = ({
