@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
 import { useAuth } from '@/context/auth';
-import { resolveHomeRoute } from '@/layouts/config/navItems';
 import type { ApiError } from '@/types/auth';
+import { resolvePostLoginPath } from '../utils/postLoginRedirect';
 
 export const GoogleSignInButton: React.FC = () => {
   const { signInWithIdToken } = useAuth();
@@ -22,12 +22,7 @@ export const GoogleSignInButton: React.FC = () => {
     setIsSubmitting(true);
     try {
       const user = await signInWithIdToken(response.credential);
-      const requestedPath = `${location.pathname}${location.search}`;
-      const target =
-        requestedPath && requestedPath !== '/' && location.pathname !== '/login'
-          ? requestedPath
-          : resolveHomeRoute(user);
-      navigate(target, { replace: true });
+      navigate(resolvePostLoginPath(location, user), { replace: true });
     } catch (err) {
       const apiErr = err as ApiError;
       setError(apiErr?.message || 'Sign-in failed. Please try again.');

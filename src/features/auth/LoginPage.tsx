@@ -1,4 +1,6 @@
 import React, { useEffect } from 'react';
+import { env } from '@/config/env';
+import { DevSignInPanel } from './components/DevSignInPanel';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 
 export const LoginPage: React.FC = () => {
@@ -35,6 +37,8 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <GoogleSignInButton />
+
+        {env.devSignInEnabled && <DevSignInPanel />}
       </section>
     </div>
   );

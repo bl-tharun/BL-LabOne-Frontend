@@ -18,7 +18,10 @@ export type IconName =
   | 'search'
   | 'moon'
   | 'sun'
-  | 'logout';
+  | 'logout'
+  | 'plus'
+  | 'edit'
+  | 'trash';
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   overview: (
@@ -128,6 +131,14 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
       <path d="M10 16l4-4-4-4M14 12H4" />
     </>
   ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  edit: (
+    <>
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
+      <path d="M13.5 6.5l4 4" />
+    </>
+  ),
+  trash: <path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" />,
 };
 
 export const Icon: React.FC<{ name: IconName; className?: string }> = ({

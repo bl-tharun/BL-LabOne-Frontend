@@ -7,6 +7,7 @@ export interface AuthContextValue {
   /** Set when a reload could not reach the server; the stored session is kept. */
   restoreError: string | null;
   signInWithIdToken: (idToken: string) => Promise<AuthUser>;
+  signInWithDevAccount: (email: string, secret: string) => Promise<AuthUser>;
   logout: () => void;
 }
 

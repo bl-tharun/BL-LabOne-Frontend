@@ -1,4 +1,10 @@
-import type { ApiError, AuthTokenResponse, AuthUser, GoogleLoginRequest } from '@/types/auth';
+import type {
+  ApiError,
+  AuthTokenResponse,
+  AuthUser,
+  DevSignInRequest,
+  GoogleLoginRequest,
+} from '@/types/auth';
 import {
   apiClient,
   clearStoredSession,
@@ -14,6 +20,8 @@ const REFRESH_LOCK = 'labone-refresh';
 const FRESH_SESSION_MS = 10 * 60 * 1000;
 // shortcut: holds the lock briefly so other tabs get the broadcast before they refresh; a shared worker would remove the wait.
 const BROADCAST_GRACE_MS = 300;
+// Render staging cold-starts can take up to ~60s on the first sign-in request.
+const AUTH_TIMEOUT_MS = 60_000;
 
 interface RotatedSession extends AuthTokenResponse {
   previousRefreshToken: string | null;
@@ -49,7 +57,22 @@ const isSessionRejected = (err: unknown): boolean => {
 
 export const authApi = {
   async loginWithGoogle(payload: GoogleLoginRequest): Promise<AuthTokenResponse> {
-    const { data } = await apiClient.post<AuthTokenResponse>(ENDPOINTS.AUTH.GOOGLE, payload);
+    const { data } = await apiClient.post<AuthTokenResponse>(ENDPOINTS.AUTH.GOOGLE, payload, {
+      timeout: AUTH_TIMEOUT_MS,
+    });
+    setAccessSession(data.token, data.expiresAt, data.refreshToken);
+    return data;
+  },
+
+  async loginWithDevSignIn(payload: DevSignInRequest, secret: string): Promise<AuthTokenResponse> {
+    const { data } = await apiClient.post<AuthTokenResponse>(
+      ENDPOINTS.AUTH.DEV_SIGN_IN,
+      { email: payload.email.trim().toLowerCase() },
+      {
+        headers: { 'X-Dev-Sign-In-Secret': secret },
+        timeout: AUTH_TIMEOUT_MS,
+      }
+    );
     setAccessSession(data.token, data.expiresAt, data.refreshToken);
     return data;
   },
