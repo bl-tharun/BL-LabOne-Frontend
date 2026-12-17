@@ -26,6 +26,5 @@ export const ENDPOINTS = {
   },
   IMPORTS: {
     TEAM_SHEET: '/imports/team-sheet',
-    byId: (id: string) => `/imports/${encodeURIComponent(id)}`,
   },
 } as const;

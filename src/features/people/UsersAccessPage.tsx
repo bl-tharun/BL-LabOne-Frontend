@@ -7,6 +7,7 @@ import { Button, IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { useAuth } from '@/context/auth';
 import { useToast } from '@/context/toast';
+import { env } from '@/config/env';
 import { usePagedList } from '@/hooks/usePagedList';
 import { usersApi } from '@/services/api/usersApi';
 import type { AppUserResponse, UsersQueryParams, UserStatus } from '@/types/people';
@@ -83,7 +84,7 @@ export const UsersAccessPage: React.FC = () => {
           </p>
         </div>
         <div className="row">
-          {canImportTeamSheet(currentUser) && (
+          {env.importApiBaseUrl && canImportTeamSheet(currentUser) && (
             <Button icon="upload" onClick={() => setImporting(true)}>
               Import team sheet
             </Button>
@@ -268,7 +269,7 @@ export const UsersAccessPage: React.FC = () => {
             reload();
             lookups.reloadLookups();
             showToast(
-              `Import complete: ${result.createdCount} created, ${result.updatedCount} updated, ${result.rejectedCount} rejected.`
+              `Import complete: ${result.createdCount} created, ${result.updatedCount} updated, ${result.unchangedCount} unchanged, ${result.rejectedCount} rejected.`
             );
           }}
           onClose={() => setImporting(false)}

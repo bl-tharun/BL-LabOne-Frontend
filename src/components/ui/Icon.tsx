@@ -22,8 +22,7 @@ export type IconName =
   | 'plus'
   | 'edit'
   | 'trash'
-  | 'upload'
-  | 'refresh';
+  | 'upload';
 
 const ICON_PATHS: Record<IconName, React.ReactNode> = {
   overview: (
@@ -145,12 +144,6 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
     <>
       <path d="M12 15V4M7 9l5-5 5 5" />
       <path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" />
-    </>
-  ),
-  refresh: (
-    <>
-      <path d="M4 12a8 8 0 1 0 2.4-5.7" />
-      <path d="M4 4v4h4" />
     </>
   ),
 };

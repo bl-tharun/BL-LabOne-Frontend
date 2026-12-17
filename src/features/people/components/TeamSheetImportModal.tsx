@@ -1,8 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import { useAuth } from '@/context/auth';
-import { importsApi, isMockImportMode } from '@/services/api/importsApi';
+import { importsApi } from '@/services/api/importsApi';
 import type { ImportStatus, TeamSheetImportResponse } from '@/types/imports';
 import { isApiError } from '@/utils/problemErrors';
 import { formatFileSize, validateTeamSheetFile } from '../utils/teamSheetValidation';
@@ -22,16 +21,12 @@ export const TeamSheetImportModal: React.FC<TeamSheetImportModalProps> = ({
   onImported,
   onClose,
 }) => {
-  const { currentUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [result, setResult] = useState<TeamSheetImportResponse | null>(null);
-
-  const mockMode = isMockImportMode();
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
@@ -48,55 +43,32 @@ export const TeamSheetImportModal: React.FC<TeamSheetImportModalProps> = ({
     }
 
     setError(null);
+    setResult(null);
     setIsUploading(true);
     try {
-      const response = await importsApi.uploadTeamSheet(selectedFile, currentUser?.email);
+      const response = await importsApi.uploadTeamSheet(selectedFile);
       setResult(response);
-      if (response.createdCount > 0 || response.updatedCount > 0) {
-        onImported(response);
-      }
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
-      setSelectedFile(null);
+      onImported(response);
     } catch (err) {
       setError(
         isApiError(err) ? err.message : 'Team sheet upload failed. Please check the file and try again.'
       );
     } finally {
+      // Also after a failure: browsers fire no change event when the same file is picked again.
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      setSelectedFile(null);
       setIsUploading(false);
     }
   };
 
-  const handleRefreshResult = async () => {
-    if (!result) return;
-    setError(null);
-    setIsRefreshing(true);
-    try {
-      const latest = await importsApi.getById(result.id);
-      setResult(latest);
-    } catch (err) {
-      setError(isApiError(err) ? err.message : 'Could not reload import status.');
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
-
-  const busy = isUploading || isRefreshing;
-
   return (
-    <Modal title="Import team sheet" wide onClose={onClose}>
+    <Modal title="Import team sheet" wide onClose={isUploading ? () => undefined : onClose}>
       <p className="note" style={{ marginTop: -6 }}>
         Upload a BridgeLabz team sheet (<code>.xlsx</code> or <code>.csv</code>, up to 5 MB).
         Existing people are matched by work email and updated without creating duplicates.
       </p>
-
-      {mockMode && (
-        <p className="callout">
-          Mock import active — set <code>VITE_IMPORT_API_BASE_URL</code> to connect the Python
-          import service.
-        </p>
-      )}
 
       <form onSubmit={handleUpload} className="upload-box" noValidate>
         <label className="f" style={{ marginBottom: 0 }}>
@@ -106,7 +78,7 @@ export const TeamSheetImportModal: React.FC<TeamSheetImportModalProps> = ({
             type="file"
             name="file"
             accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
-            disabled={busy}
+            disabled={isUploading}
             onChange={handleFileChange}
           />
         </label>
@@ -123,7 +95,7 @@ export const TeamSheetImportModal: React.FC<TeamSheetImportModalProps> = ({
           <span className="note">
             Re-upload after fixing rejected rows; existing accounts are updated safely.
           </span>
-          <Button type="submit" variant="primary" icon="upload" disabled={busy || !selectedFile}>
+          <Button type="submit" variant="primary" icon="upload" disabled={isUploading || !selectedFile}>
             {isUploading ? 'Uploading…' : result ? 'Upload updated sheet' : 'Upload & import'}
           </Button>
         </div>
@@ -135,6 +107,12 @@ export const TeamSheetImportModal: React.FC<TeamSheetImportModalProps> = ({
         </p>
       )}
 
+      {/* Always rendered, so screen readers announce the text when it appears. */}
+      <p className="note" role="status" style={{ margin: '12px 0 0' }}>
+        {result &&
+          `Import finished: ${result.createdCount} created, ${result.updatedCount} updated, ${result.unchangedCount} unchanged, ${result.rejectedCount} rejected.`}
+      </p>
+
       {result && (
         <div style={{ marginTop: 18 }}>
           <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
@@ -142,14 +120,9 @@ export const TeamSheetImportModal: React.FC<TeamSheetImportModalProps> = ({
               <h3 style={{ margin: 0 }}>{result.fileName}</h3>
               <span className="note">Import ID: {result.id}</span>
             </div>
-            <div className="row">
-              <span className={`badge ${STATUS_BADGE[result.status].cls}`}>
-                {STATUS_BADGE[result.status].label}
-              </span>
-              <Button size="small" icon="refresh" disabled={busy} onClick={() => void handleRefreshResult()}>
-                {isRefreshing ? 'Refreshing…' : 'Refresh result'}
-              </Button>
-            </div>
+            <span className={`badge ${STATUS_BADGE[result.status].cls}`}>
+              {STATUS_BADGE[result.status].label}
+            </span>
           </div>
 
           <div className="kpis" style={{ marginBottom: 14 }}>
@@ -160,6 +133,10 @@ export const TeamSheetImportModal: React.FC<TeamSheetImportModalProps> = ({
             <div className="kpi">
               <b>{result.updatedCount}</b>
               <span>Updated</span>
+            </div>
+            <div className="kpi">
+              <b>{result.unchangedCount}</b>
+              <span>Unchanged</span>
             </div>
             <div className="kpi">
               <b>{result.rejectedCount}</b>
@@ -209,7 +186,7 @@ export const TeamSheetImportModal: React.FC<TeamSheetImportModalProps> = ({
       )}
 
       <div className="row end" style={{ marginTop: 18 }}>
-        <Button onClick={onClose} disabled={busy}>
+        <Button onClick={onClose} disabled={isUploading}>
           Close
         </Button>
       </div>

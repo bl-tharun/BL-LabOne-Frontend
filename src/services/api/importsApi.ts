@@ -1,47 +1,60 @@
-import { env } from '@/config/env';
 import type { TeamSheetImportResponse } from '@/types/imports';
 import { importApiClient } from './client';
 import { ENDPOINTS } from './endpoints';
-import { getMockImportResult, mockUploadTeamSheet } from './teamSheetMock';
 
-const IMPORT_UPLOAD_TIMEOUT_MS = 60_000;
+/** The import service's own field names (snake_case, unlike the Java API). */
+interface RawImportResponse {
+  id: string;
+  file_name: string;
+  rows_read: number;
+  rows_created: number;
+  rows_updated: number;
+  rows_rejected: number;
+  records: {
+    row: number;
+    email: string | null;
+    status: 'created' | 'updated' | 'unchanged' | 'rejected';
+    message: string | string[];
+  }[];
+}
 
-export function isMockImportMode(): boolean {
-  return !env.importApiBaseUrl;
+function toImportResponse(raw: RawImportResponse): TeamSheetImportResponse {
+  const rejectedRows = raw.records
+    .filter((record) => record.status === 'rejected')
+    .map((record) => ({
+      rowNumber: record.row,
+      email: record.email,
+      reason: [record.message].flat().join('; '),
+    }));
+
+  return {
+    id: raw.id,
+    fileName: raw.file_name,
+    status:
+      raw.rows_rejected === 0
+        ? 'COMPLETED'
+        : raw.rows_rejected < raw.rows_read
+          ? 'COMPLETED_WITH_ERRORS'
+          : 'FAILED',
+    totalRows: raw.rows_read,
+    createdCount: raw.rows_created,
+    updatedCount: raw.rows_updated,
+    unchangedCount: raw.records.filter((record) => record.status === 'unchanged').length,
+    rejectedCount: raw.rows_rejected,
+    rejectedRows,
+  };
 }
 
 export const importsApi = {
-  async uploadTeamSheet(
-    file: File,
-    importedByEmail?: string
-  ): Promise<TeamSheetImportResponse> {
-    if (isMockImportMode()) {
-      return mockUploadTeamSheet(file, importedByEmail);
-    }
-
+  async uploadTeamSheet(file: File): Promise<TeamSheetImportResponse> {
     const formData = new FormData();
     formData.append('file', file);
 
-    const { data } = await importApiClient.post<TeamSheetImportResponse>(
+    const { data } = await importApiClient.post<RawImportResponse>(
       ENDPOINTS.IMPORTS.TEAM_SHEET,
       formData,
-      {
-        headers: { 'Content-Type': 'multipart/form-data' },
-        timeout: IMPORT_UPLOAD_TIMEOUT_MS,
-      }
+      { headers: { 'Content-Type': 'multipart/form-data' } }
     );
-    return data;
-  },
-
-  async getById(id: string, signal?: AbortSignal): Promise<TeamSheetImportResponse> {
-    if (isMockImportMode()) {
-      return getMockImportResult(id);
-    }
-
-    const { data } = await importApiClient.get<TeamSheetImportResponse>(
-      ENDPOINTS.IMPORTS.byId(id),
-      { signal }
-    );
-    return data;
+    return toImportResponse(data);
   },
 };

@@ -13,8 +13,7 @@ export interface TeamSheetImportResponse {
   totalRows: number;
   createdCount: number;
   updatedCount: number;
+  unchangedCount: number;
   rejectedCount: number;
   rejectedRows: ImportRejectedRow[];
-  importedAt: string;
-  importedBy: string;
 }

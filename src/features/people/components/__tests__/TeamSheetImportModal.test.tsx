@@ -1,36 +1,28 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AuthUser } from '@/types/auth';
 import type { TeamSheetImportResponse } from '@/types/imports';
 
-const ceoUser: AuthUser = {
-  id: 'u-ceo',
-  fullName: 'Tharun',
-  email: 'tharun@bl.test',
-  designation: { code: 'CEO', name: 'CEO', rank: 100, logsTime: false },
-  scope: { level: 'ALL', description: 'Whole organisation', locationId: null, coeLabId: null },
-  homePage: 'overview',
-};
-
 const uploadTeamSheet = vi.fn();
-const getById = vi.fn();
 
-vi.mock('@/context/auth', () => ({ useAuth: () => ({ currentUser: ceoUser }) }));
 vi.mock('@/services/api/importsApi', () => ({
-  isMockImportMode: () => true,
   importsApi: {
     uploadTeamSheet: (...args: unknown[]) => uploadTeamSheet(...args),
-    getById: (...args: unknown[]) => getById(...args),
   },
 }));
 
 const { TeamSheetImportModal } = await import('../TeamSheetImportModal');
 
+function pickAndUpload(): File {
+  const file = new File(['xlsx'], 'team.xlsx');
+  fireEvent.change(screen.getByLabelText(/Team sheet file/), { target: { files: [file] } });
+  fireEvent.click(screen.getByRole('button', { name: /^Upload/ }));
+  return file;
+}
+
 describe('TeamSheetImportModal', () => {
   beforeEach(() => {
     uploadTeamSheet.mockReset();
-    getById.mockReset();
   });
 
   afterEach(cleanup);
@@ -47,43 +39,61 @@ describe('TeamSheetImportModal', () => {
     expect(uploadTeamSheet).not.toHaveBeenCalled();
   });
 
-  it('uploads a file, displays counts and rejected rows, and refreshes via GET /imports/{id}', async () => {
-    const mockResult: TeamSheetImportResponse = {
+  it('shows counts and rejected rows, and reports a fully rejected import', async () => {
+    const allRejected: TeamSheetImportResponse = {
       id: 'imp-42',
-      fileName: 'bridgelabz-team.xlsx',
-      status: 'COMPLETED_WITH_ERRORS',
-      totalRows: 5,
-      createdCount: 2,
-      updatedCount: 1,
-      rejectedCount: 2,
-      rejectedRows: [
-        { rowNumber: 4, email: 'bad@', reason: 'Invalid work email format' },
-        { rowNumber: 6, email: 'x@bl.test', reason: 'Unknown designation "LEAD"' },
-      ],
-      importedAt: '2026-12-16T06:00:00Z',
-      importedBy: 'tharun@bl.test',
+      fileName: 'team.xlsx',
+      status: 'FAILED',
+      totalRows: 1,
+      createdCount: 0,
+      updatedCount: 0,
+      unchangedCount: 0,
+      rejectedCount: 1,
+      rejectedRows: [{ rowNumber: 2, email: 'bad@', reason: 'Invalid email format' }],
     };
-    uploadTeamSheet.mockResolvedValue(mockResult);
-    getById.mockResolvedValue({ ...mockResult, updatedCount: 2 });
+    uploadTeamSheet.mockResolvedValue(allRejected);
 
     const onImported = vi.fn();
     render(<TeamSheetImportModal onImported={onImported} onClose={vi.fn()} />);
+    const file = pickAndUpload();
 
-    const input = screen.getByLabelText(/Team sheet file/);
-    const xlsxFile = new File(['xlsx'], 'bridgelabz-team.xlsx', {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    expect(await screen.findByText('Rejected rows (1)')).toBeTruthy();
+    expect(screen.getByText('Invalid email format')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toMatch(/0 unchanged, 1 rejected/);
+    expect(uploadTeamSheet).toHaveBeenCalledWith(file);
+    expect(onImported).toHaveBeenCalledWith(allRejected);
+  });
+
+  it('stays open on Escape while uploading, and clears the old result and file when an upload fails', async () => {
+    uploadTeamSheet.mockResolvedValueOnce({
+      id: 'imp-1',
+      fileName: 'first.xlsx',
+      status: 'COMPLETED',
+      totalRows: 1,
+      createdCount: 1,
+      updatedCount: 0,
+      unchangedCount: 0,
+      rejectedCount: 0,
+      rejectedRows: [],
     });
-    fireEvent.change(input, { target: { files: [xlsxFile] } });
-    fireEvent.click(screen.getByRole('button', { name: 'Upload & import' }));
+    const onClose = vi.fn();
+    render(<TeamSheetImportModal onImported={vi.fn()} onClose={onClose} />);
+    pickAndUpload();
+    expect(await screen.findByText('first.xlsx')).toBeTruthy();
 
-    await waitFor(() => expect(uploadTeamSheet).toHaveBeenCalledWith(xlsxFile, 'tharun@bl.test'));
-    expect(onImported).toHaveBeenCalledWith(mockResult);
+    let fail: (reason: unknown) => void = () => undefined;
+    uploadTeamSheet.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    pickAndUpload();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
 
-    expect(await screen.findByText('Rejected rows (2)')).toBeTruthy();
-    expect(screen.getByText('Invalid work email format')).toBeTruthy();
-    expect(screen.getByText('Unknown designation "LEAD"')).toBeTruthy();
+    fail({ status: 400, message: 'Missing required columns: email' });
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Missing required columns/);
+    expect(screen.queryByText('first.xlsx')).toBeNull();
+    // Nothing selected any more, so picking the corrected file again fires a change event.
+    expect((screen.getByRole('button', { name: /Upload/ }) as HTMLButtonElement).disabled).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh result' }));
-    await waitFor(() => expect(getById).toHaveBeenCalledWith('imp-42'));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

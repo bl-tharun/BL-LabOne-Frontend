@@ -130,7 +130,7 @@ export const apiClient = attachInterceptors(
 
 export const importApiClient = attachInterceptors(
   axios.create({
-    baseURL: env.importApiBaseUrl || env.apiBaseUrl,
+    baseURL: env.importApiBaseUrl,
     timeout: 60000,
   })
 );
