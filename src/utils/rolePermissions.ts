@@ -26,6 +26,10 @@ export function canAddPeople(user: AuthUser): boolean {
   return MANAGE_PEOPLE_DESIGNATIONS.includes(user.designation.code);
 }
 
+export function canImportTeamSheet(user: AuthUser): boolean {
+  return user.designation.code === 'CEO';
+}
+
 /** targetRank is undefined while designations are loading; then nothing is allowed. */
 export function canManagePerson(
   actor: AuthUser,

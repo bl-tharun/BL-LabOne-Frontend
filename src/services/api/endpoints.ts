@@ -24,4 +24,7 @@ export const ENDPOINTS = {
     skills: (id: string) => `/users/${encodeURIComponent(id)}/skills`,
     status: (id: string) => `/users/${encodeURIComponent(id)}/status`,
   },
+  IMPORTS: {
+    TEAM_SHEET: '/imports/team-sheet',
+  },
 } as const;
