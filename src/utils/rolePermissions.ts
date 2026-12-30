@@ -30,6 +30,27 @@ export function canImportTeamSheet(user: AuthUser): boolean {
   return user.designation.code === 'CEO';
 }
 
+const MANAGE_PROJECTS_DESIGNATIONS = [
+  'CEO',
+  'COO',
+  'CTO',
+  'COE_HEAD',
+  'ASST_PRACTICE_HEAD',
+  'ENG_LEAD',
+];
+
+export function canManageProjects(user: AuthUser): boolean {
+  return MANAGE_PROJECTS_DESIGNATIONS.includes(user.designation.code);
+}
+
+export function canAssignTasks(user: AuthUser): boolean {
+  return user.designation.rank >= 40;
+}
+
+export function canCompleteTasks(user: AuthUser): boolean {
+  return user.designation.rank >= 40;
+}
+
 /** targetRank is undefined while designations are loading; then nothing is allowed. */
 export function canManagePerson(
   actor: AuthUser,
