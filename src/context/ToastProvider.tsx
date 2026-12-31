@@ -1,17 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ToastContext } from './toast';
+import { ToastContext, type ToastVariant } from './toast';
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [message, setMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; variant: ToastVariant } | null>(null);
   const timerRef = useRef<number | null>(null);
 
-  const showToast = useCallback((nextMessage: string) => {
-    setMessage(nextMessage);
+  const showToast = useCallback((nextMessage: string, variant: ToastVariant = 'default') => {
+    setToast({ message: nextMessage, variant });
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
     }
     timerRef.current = window.setTimeout(() => {
-      setMessage(null);
+      setToast(null);
       timerRef.current = null;
     }, 3600);
   }, []);
@@ -29,7 +29,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <ToastContext.Provider value={{ showToast }}>
       {children}
       <div className="toasts" role="status" aria-live="polite">
-        {message && <div className="toast">{message}</div>}
+        {toast && (
+          <div className={`toast${toast.variant === 'error' ? ' err' : ''}`}>{toast.message}</div>
+        )}
       </div>
     </ToastContext.Provider>
   );

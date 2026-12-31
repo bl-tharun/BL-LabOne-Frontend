@@ -5,6 +5,7 @@ import { NotFoundState } from '@/components/shared/NotFoundState';
 import { PaginationBar } from '@/components/shared/PaginationBar';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { TruncatedText } from '@/components/ui/TruncatedText';
 import { useAuth } from '@/context/auth';
 import { useToast } from '@/context/toast';
 import { useOrgLookups } from '@/features/people/hooks/useOrgLookups';
@@ -199,11 +200,12 @@ export const ProjectsPage: React.FC = () => {
                     }}
                   >
                     <td>
-                      <b>{p.name}</b>
-                      <small>
-                        {PROJECT_TYPE_LABELS[p.type] ?? p.type}
-                        {p.description ? ` · ${p.description}` : ''}
-                      </small>
+                      <TruncatedText as="b" text={p.name} maxWidth={260} />
+                      <TruncatedText
+                        as="small"
+                        text={`${PROJECT_TYPE_LABELS[p.type] ?? p.type}${p.description ? ` · ${p.description}` : ''}`}
+                        maxWidth={280}
+                      />
                     </td>
                     <td>{p.coeLabName || '—'}</td>
                     <td>{p.leadName}</td>

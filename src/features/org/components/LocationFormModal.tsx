@@ -74,6 +74,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
               style={{ textTransform: 'uppercase' }}
               disabled={isSaving}
               onChange={(e) => setCode(e.target.value)}
+              required
             />
             {fieldErrors.code && <span className="field-err">{fieldErrors.code}</span>}
           </label>
@@ -86,6 +87,7 @@ export const LocationFormModal: React.FC<LocationFormModalProps> = ({
               placeholder="e.g. Hyderabad"
               disabled={isSaving}
               onChange={(e) => setName(e.target.value)}
+              required
             />
             {fieldErrors.name && <span className="field-err">{fieldErrors.name}</span>}
           </label>

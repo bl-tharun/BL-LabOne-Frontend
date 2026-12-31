@@ -87,7 +87,7 @@ export const ProjectMemberModal: React.FC<ProjectMemberModalProps> = ({
         {!isEditing && (
           <label className="f">
             <span>Person</span>
-            <select name="userId" value={userId} onChange={(e) => setUserId(e.target.value)}>
+            <select name="userId" value={userId} onChange={(e) => setUserId(e.target.value)} required>
               {candidates.length === 0 ? (
                 <option value="">No eligible people available</option>
               ) : (

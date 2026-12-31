@@ -119,6 +119,7 @@ td b { font-weight: 600; }
 td small, .card small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nw { white-space: nowrap; }
+.trunc { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
 .empty { color: var(--muted); text-align: center; padding: 28px; }
 
 /* workload bar */
@@ -176,7 +177,9 @@ input[type='radio'] { width: 17px; height: 17px; min-height: 0; padding: 0; marg
 select.st { min-height: 32px; padding: 4px 8px; font-size: 13px; width: auto; }
 label.f { display: block; font-size: 13px; font-weight: 600; margin-bottom: 14px; }
 label.f > span { display: block; margin-bottom: 6px; color: var(--ink); }
-.field-err { display: block; color: var(--bad); font-size: 12px; font-weight: 500; margin-top: 4px; }
+.field-err, .bad-t, small.bad-t { display: block; color: var(--bad); font-size: 12px; font-weight: 500; margin-top: 4px; }
+label.f:has([required]) > span::after { content: ' *'; color: var(--bad); }
+.req { color: var(--bad); margin-left: 2px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .end { justify-content: flex-end; }
 .f2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
@@ -225,7 +228,8 @@ button.chip { font: inherit; font-weight: 500; color: inherit; }
 details.note summary { cursor: pointer; margin-top: 10px; color: var(--brand); font-weight: 500; }
 details pre { background: var(--soft); border: 1px solid var(--line); padding: 12px; border-radius: var(--rs); font-size: 12.5px; max-height: 320px; }
 .note { font-size: 13px; color: var(--muted); }
-.err { color: var(--bad); background: var(--badBg); border-radius: var(--rs); padding: 10px 12px; font-size: 13.5px; font-weight: 500; }
+.err { color: var(--bad); background: var(--badBg); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); border-radius: var(--rs); padding: 10px 12px; font-size: 13.5px; font-weight: 500; }
+.err * { color: inherit; }
 .callout { color: var(--warn); background: var(--warnBg); border-radius: var(--rs); padding: 10px 12px; font-size: 13.5px; font-weight: 500; margin: 0 0 14px; }
 
 /* overlays */
@@ -235,6 +239,7 @@ details pre { background: var(--soft); border: 1px solid var(--line); padding: 1
 .modal h2 { font-size: 17px; margin-bottom: 16px; }
 .toasts { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 60; max-width: 90vw; }
 .toast { background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 10px; font-size: 14px; box-shadow: var(--sh3); animation: up 0.2s ease-out; }
+.toast.err { background: var(--badBg); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 45%, transparent); }
 @keyframes up { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } .btn { transition: none; } }
 

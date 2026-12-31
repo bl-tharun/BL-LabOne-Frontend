@@ -41,7 +41,7 @@ export const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({ task, on
       if (nextStatus === 'BLOCKED') {
         setBlockError(msg);
       } else {
-        showToast(msg);
+        showToast(msg, 'error');
       }
     } finally {
       setIsUpdating(false);

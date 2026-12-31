@@ -4,6 +4,7 @@ import { ConfirmDeleteModal } from '@/components/shared/ConfirmDeleteModal';
 import { NotFoundState } from '@/components/shared/NotFoundState';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { TruncatedText } from '@/components/ui/TruncatedText';
 import { useAuth } from '@/context/auth';
 import { useToast } from '@/context/toast';
 import { useOrgLookups } from '@/features/people/hooks/useOrgLookups';
@@ -292,12 +293,14 @@ export const ProjectDetailPage: React.FC = () => {
                         <button
                           type="button"
                           className="linkbtn"
-                          style={{ color: 'inherit', fontWeight: 600 }}
+                          style={{ color: 'inherit', fontWeight: 600, maxWidth: 260 }}
                           onClick={() => setDetailTaskId(t.id)}
                         >
-                          {t.title}
+                          <TruncatedText text={t.title} maxWidth={260} />
                         </button>
-                        {t.description && <small>{t.description}</small>}
+                        {t.description && (
+                          <TruncatedText as="small" text={t.description} maxWidth={280} />
+                        )}
                       </td>
                       <td>{t.assigneeName || <span className="badge warn">Unassigned</span>}</td>
                       <td className="nw">

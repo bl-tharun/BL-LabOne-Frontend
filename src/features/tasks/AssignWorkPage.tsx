@@ -4,6 +4,7 @@ import { ConfirmDeleteModal } from '@/components/shared/ConfirmDeleteModal';
 import { PaginationBar } from '@/components/shared/PaginationBar';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { TruncatedText } from '@/components/ui/TruncatedText';
 import { useAuth } from '@/context/auth';
 import { useToast } from '@/context/toast';
 import { usePagedList } from '@/hooks/usePagedList';
@@ -376,7 +377,7 @@ export const AssignWorkPage: React.FC = () => {
                           }}
                         >
                           <td>
-                            <b>{t.title}</b>
+                            <TruncatedText as="b" text={t.title} maxWidth={240} />
                             <small>
                               {t.estimateHours} h est · {Number(t.loggedHours.toFixed(1))} h logged
                             </small>
@@ -465,6 +466,7 @@ export const AssignWorkPage: React.FC = () => {
                       name="assigneeId"
                       value={assigneeId}
                       onChange={(e) => setAssigneeId(e.target.value)}
+                      required
                     >
                       <option value="">Select an engineer</option>
                       {candidates.map((c) => (
