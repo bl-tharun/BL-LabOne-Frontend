@@ -7,11 +7,18 @@ import { Button, IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { useAuth } from '@/context/auth';
 import { useToast } from '@/context/toast';
+import { env } from '@/config/env';
 import { usePagedList } from '@/hooks/usePagedList';
 import { usersApi } from '@/services/api/usersApi';
 import type { AppUserResponse, UsersQueryParams, UserStatus } from '@/types/people';
-import { canDeletePerson, canManagePerson, canToggleUserStatus } from '@/utils/rolePermissions';
+import {
+  canDeletePerson,
+  canImportTeamSheet,
+  canManagePerson,
+  canToggleUserStatus,
+} from '@/utils/rolePermissions';
 import { PersonFormModal } from './components/PersonFormModal';
+import { TeamSheetImportModal } from './components/TeamSheetImportModal';
 import { useOrgLookups } from './hooks/useOrgLookups';
 
 type AccessFilters = Omit<UsersQueryParams, 'page' | 'size' | 'sort' | 'q'>;
@@ -40,6 +47,7 @@ export const UsersAccessPage: React.FC = () => {
 
   const [editing, setEditing] = useState<AppUserResponse | null | undefined>(undefined);
   const [deleting, setDeleting] = useState<AppUserResponse | null>(null);
+  const [importing, setImporting] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   if (!currentUser) return null;
@@ -75,9 +83,16 @@ export const UsersAccessPage: React.FC = () => {
             reporting line set their default scope. Only active people can sign in.
           </p>
         </div>
-        <Button variant="primary" icon="plus" onClick={() => setEditing(null)}>
-          Add person
-        </Button>
+        <div className="row">
+          {env.importApiBaseUrl && canImportTeamSheet(currentUser) && (
+            <Button icon="upload" onClick={() => setImporting(true)}>
+              Import team sheet
+            </Button>
+          )}
+          <Button variant="primary" icon="plus" onClick={() => setEditing(null)}>
+            Add person
+          </Button>
+        </div>
       </div>
 
       <div className="row mb">
@@ -245,6 +260,19 @@ export const UsersAccessPage: React.FC = () => {
             showToast(`${deleting.fullName} deleted.`);
           }}
           onClose={() => setDeleting(null)}
+        />
+      )}
+
+      {importing && (
+        <TeamSheetImportModal
+          onImported={(result) => {
+            reload();
+            lookups.reloadLookups();
+            showToast(
+              `Import complete: ${result.createdCount} created, ${result.updatedCount} updated, ${result.unchangedCount} unchanged, ${result.rejectedCount} rejected.`
+            );
+          }}
+          onClose={() => setImporting(false)}
         />
       )}
     </>

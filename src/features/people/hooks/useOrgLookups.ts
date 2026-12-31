@@ -12,6 +12,7 @@ export interface OrgLookups {
   coeLabs: CoeLabResponse[];
   designations: DesignationResponse[];
   allUsers: AppUserResponse[];
+  usersStatus: 'loading' | 'ready' | 'error';
   locationMap: Map<string, LocationResponse>;
   coeLabMap: Map<string, CoeLabResponse>;
   designationMap: Map<string, DesignationResponse>;
@@ -24,6 +25,7 @@ export function useOrgLookups(): OrgLookups {
   const [coeLabs, setCoeLabs] = useState<CoeLabResponse[]>([]);
   const [designations, setDesignations] = useState<DesignationResponse[]>([]);
   const [allUsers, setAllUsers] = useState<AppUserResponse[]>([]);
+  const [usersStatus, setUsersStatus] = useState<OrgLookups['usersStatus']>('loading');
   const [seq, setSeq] = useState(0);
 
   useEffect(() => {
@@ -39,6 +41,7 @@ export function useOrgLookups(): OrgLookups {
       if (labRes) setCoeLabs(labRes.content);
       if (desRes) setDesignations(desRes.content);
       if (usrRes) setAllUsers(usrRes);
+      setUsersStatus(usrRes ? 'ready' : 'error');
     });
     return () => controller.abort();
   }, [seq]);
@@ -55,6 +58,7 @@ export function useOrgLookups(): OrgLookups {
     coeLabs,
     designations,
     allUsers,
+    usersStatus,
     locationMap,
     coeLabMap,
     designationMap,

@@ -4,9 +4,12 @@ import {
   canAddPeople,
   canDeletePerson,
   canEditUserSkills,
+  canImportTeamSheet,
   canManageCoeLabs,
   canManageLocations,
   canManagePerson,
+  canManageProject,
+  canManageProjectTasks,
   canToggleUserStatus,
 } from '../rolePermissions';
 
@@ -29,6 +32,26 @@ describe('rolePermissions', () => {
   const se = { id: 'u-se', designationCode: 'SE' };
   const ctoTarget = { id: 'u-cto', designationCode: 'CTO' };
   const cooTarget = { id: 'u-coo', designationCode: 'COO' };
+
+  it('limits project changes to the own lab, or to a visible lead without a lab', () => {
+    const head = { ...coeHead, scope: { ...coeHead.scope, coeLabId: 'lab-1' } };
+    const inLab = (coeLabId: string | null) => ({ coeLabId, leadId: 'u-x' });
+
+    expect(canManageProject(ceo, inLab('lab-2'), false)).toBe(true);
+    expect(canManageProject(head, inLab('lab-1'), false)).toBe(true);
+    expect(canManageProject(head, inLab('lab-2'), true)).toBe(false);
+    expect(canManageProject(head, inLab(null), true)).toBe(true);
+    expect(canManageProject(head, inLab(null), false)).toBe(false);
+    expect(canManageProject(makeUser('u-ml', 'MODULE_LEAD', 50), inLab(null), true)).toBe(false);
+  });
+
+  it('lets Module Leads manage tasks only in projects they lead or belong to', () => {
+    const lead = makeUser('u-ml', 'MODULE_LEAD', 50);
+    expect(canManageProjectTasks(lead, { leadId: 'u-ml', members: [] })).toBe(true);
+    expect(canManageProjectTasks(lead, { leadId: 'u-x', members: [{ userId: 'u-ml' }] })).toBe(true);
+    expect(canManageProjectTasks(lead, { leadId: 'u-x', members: [] })).toBe(false);
+    expect(canManageProjectTasks(engLead, { leadId: 'u-x', members: [] })).toBe(true);
+  });
 
   it('enforces location and CoE lab management rules', () => {
     expect(canManageLocations(ceo)).toBe(true);
@@ -71,5 +94,14 @@ describe('rolePermissions', () => {
     expect(canEditUserSkills(coeHead, { id: 'u-cto', designationCode: 'CTO' }, 90)).toBe(false);
     expect(canEditUserSkills(engLead, se, 20)).toBe(false);
     expect(canEditUserSkills(makeUser('u-se', 'SE', 20), se, 20)).toBe(true);
+  });
+
+  it('allows team-sheet import only for the CEO', () => {
+    expect(canImportTeamSheet(ceo)).toBe(true);
+    expect(canImportTeamSheet(coo)).toBe(false);
+    expect(canImportTeamSheet(cto)).toBe(false);
+    expect(canImportTeamSheet(coeHead)).toBe(false);
+    expect(canImportTeamSheet(engLead)).toBe(false);
+    expect(canImportTeamSheet(aph)).toBe(false);
   });
 });

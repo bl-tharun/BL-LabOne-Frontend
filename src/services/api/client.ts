@@ -1,4 +1,4 @@
-import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
 import { env } from '@/config/env';
 import type { ApiError, FieldError } from '@/types/api';
 
@@ -82,42 +82,64 @@ export function setOnUnauthorized(handler: (() => void) | null): void {
   onUnauthorizedHandler = handler;
 }
 
-export const apiClient = axios.create({
-  baseURL: env.apiBaseUrl,
-  timeout: 15000,
-  headers: { 'Content-Type': 'application/json' },
-});
+function defaultMessageForStatus(status: number): string {
+  if (status === 401) return 'Your session has expired. Please sign in again.';
+  if (status === 403) return "You don't have access to perform this action.";
+  if (status === 404) return 'Record not found or outside your scope.';
+  if (status === 409) return 'This action conflicts with the current state. Reload and try again.';
+  if (status >= 500) return 'Server error. Please try again in a moment.';
+  return 'Could not reach the server. Please try again.';
+}
 
-apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = getAccessToken();
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
+function attachInterceptors(instance: AxiosInstance): AxiosInstance {
+  instance.interceptors.request.use(
+    (config: InternalAxiosRequestConfig) => {
+      const token = getAccessToken();
+      if (token && config.headers) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+      return config;
+    },
+    (error) => Promise.reject(error)
+  );
+
+  instance.interceptors.response.use(
+    (response) => response,
+    (error: AxiosError<ProblemDetailsBody>) => {
+      const status = error.response?.status ?? 0;
+
+      if (status === 401) {
+        clearStoredSession();
+        onUnauthorizedHandler?.();
+      }
+
+      const body = error.response?.data;
+      const fieldErrors = normalizeFieldErrors(body?.errors ?? body?.fieldErrors);
+      const normalized: ApiError = {
+        status,
+        title: body?.title,
+        detail: body?.detail,
+        message: body?.detail || body?.title || defaultMessageForStatus(status),
+        ...(fieldErrors ? { fieldErrors } : {}),
+      };
+      return Promise.reject(normalized);
     }
-    return config;
-  },
-  (error) => Promise.reject(error)
+  );
+
+  return instance;
+}
+
+export const apiClient = attachInterceptors(
+  axios.create({
+    baseURL: env.apiBaseUrl,
+    timeout: 15000,
+    headers: { 'Content-Type': 'application/json' },
+  })
 );
 
-apiClient.interceptors.response.use(
-  (response) => response,
-  (error: AxiosError<ProblemDetailsBody>) => {
-    const status = error.response?.status ?? 0;
-
-    if (status === 401) {
-      clearStoredSession();
-      onUnauthorizedHandler?.();
-    }
-
-    const body = error.response?.data;
-    const fieldErrors = normalizeFieldErrors(body?.errors ?? body?.fieldErrors);
-    const normalized: ApiError = {
-      status,
-      title: body?.title,
-      detail: body?.detail,
-      message: body?.detail || body?.title || 'Could not reach the server. Please try again.',
-      ...(fieldErrors ? { fieldErrors } : {}),
-    };
-    return Promise.reject(normalized);
-  }
+export const importApiClient = attachInterceptors(
+  axios.create({
+    baseURL: env.importApiBaseUrl,
+    timeout: 60000,
+  })
 );
