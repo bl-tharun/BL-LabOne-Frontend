@@ -8,7 +8,7 @@ const listByProject = vi.fn();
 const getById = vi.fn();
 const getCandidates = vi.fn();
 const assign = vi.fn();
-const currentUser = { id: 'u-1' };
+const currentUser = { id: 'u-1', designation: { code: 'COE_HEAD', rank: 70 } };
 
 vi.mock('@/context/auth', () => ({ useAuth: () => ({ currentUser }) }));
 vi.mock('@/context/toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
@@ -59,6 +59,7 @@ const pickAndAssign = async () => {
 describe('AssignWorkPage', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    currentUser.designation = { code: 'COE_HEAD', rank: 70 };
     listProjects.mockResolvedValue(
       page(['A', 'B'].map((id) => ({ id, name: `Project ${id}`, leadName: 'Lead', members: [] })))
     );
@@ -133,6 +134,33 @@ describe('AssignWorkPage', () => {
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Assign task' }).disabled
     ).toBe(false);
+  });
+
+  it('keeps showing the chosen person when the candidate filter hides them', async () => {
+    open('/assign?projectId=A&taskId=A1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Select' }));
+
+    getCandidates.mockResolvedValue(page([]));
+    fireEvent.change(screen.getByPlaceholderText(/filter candidates/i), {
+      target: { value: 'Ravi' },
+    });
+
+    const select = document.querySelector<HTMLSelectElement>('[name="assigneeId"]')!;
+    await waitFor(() => expect(select.selectedOptions[0].text).toBe('Candidate A1'));
+  });
+
+  it('offers a Module Lead only projects they lead or belong to', async () => {
+    currentUser.designation = { code: 'MODULE_LEAD', rank: 50 };
+    listProjects.mockResolvedValue(
+      page([
+        { id: 'A', name: 'Project A', leadId: 'u-9', leadName: 'Lead', members: [] },
+        { id: 'B', name: 'Project B', leadId: 'u-1', leadName: 'Me', members: [] },
+      ])
+    );
+    open('/assign');
+
+    expect(await screen.findByRole('button', { name: 'Task B2' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Project A/ })).toBeNull();
   });
 
   it('shows why candidates could not be loaded', async () => {

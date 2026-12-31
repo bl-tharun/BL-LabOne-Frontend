@@ -89,12 +89,11 @@ export const MyTimesheetPage: React.FC = () => {
   const { currentUser } = useAuth();
   const { showToast } = useToast();
 
-  const today = useMemo(() => istDate(), []);
+  const [today, setToday] = useState(istDate);
   const currentWeekStart = useMemo(() => getMondayOf(today), [today]);
 
   const [weekStart, setWeekStart] = useState(currentWeekStart);
   const [selectedDate, setSelectedDate] = useState(today);
-  const [projects, setProjects] = useState<ProjectResponse[]>([]);
 
   const {
     data: loadedWeek,
@@ -109,26 +108,21 @@ export const MyTimesheetPage: React.FC = () => {
   const weekData = loadedWeek?.weekStart === weekStart ? loadedWeek : null;
 
   const currentUserId = currentUser?.id;
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchAllPages<ProjectResponse, ProjectQueryParams>(
-      projectsApi.list,
-      { sort: 'name,asc' },
-      controller.signal
-    )
-      .then((all) => {
-        if (controller.signal.aborted) return;
-        // Time can only be logged on projects the user leads or is a member of.
-        setProjects(
-          all.filter(
-            (p) =>
-              p.leadId === currentUserId || p.members.some((m) => m.userId === currentUserId)
-          )
-        );
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [currentUserId]);
+  const { data: loadedProjects, error: projectsError } = useApiResource<ProjectResponse[]>(
+    currentUserId ? `timesheet-projects:${currentUserId}` : null,
+    async (signal) => {
+      const all = await fetchAllPages<ProjectResponse, ProjectQueryParams>(
+        projectsApi.list,
+        { sort: 'name,asc' },
+        signal
+      );
+      // Time can only be logged on projects the user leads or is a member of.
+      return all.filter(
+        (p) => p.leadId === currentUserId || p.members.some((m) => m.userId === currentUserId)
+      );
+    }
+  );
+  const projects = loadedProjects ?? [];
 
   const days = useMemo(() => weekData?.days ?? [], [weekData?.days]);
   const selectedDay: TimesheetDayResponse | undefined = useMemo(() => {
@@ -169,6 +163,25 @@ export const MyTimesheetPage: React.FC = () => {
     setFieldErrors({});
     setFormError(null);
   };
+
+  // A tab left open overnight moves on to the new day, unless something is half typed for the old one.
+  useEffect(() => {
+    const refreshToday = () => {
+      const now = istDate();
+      if (now === today) return;
+      setToday(now);
+      if (selectedDate === today && !description.trim() && !editingEntry && !submitModalOpen) {
+        setSelectedDate(now);
+        setWeekStart(getMondayOf(now));
+      }
+    };
+    window.addEventListener('focus', refreshToday);
+    document.addEventListener('visibilitychange', refreshToday);
+    return () => {
+      window.removeEventListener('focus', refreshToday);
+      document.removeEventListener('visibilitychange', refreshToday);
+    };
+  }, [today, selectedDate, description, editingEntry, submitModalOpen]);
 
   const effectiveProjectId = projectId || projects[0]?.id || '';
   const isProjectWork = activityType === 'PROJECT_WORK';
@@ -422,7 +435,7 @@ export const MyTimesheetPage: React.FC = () => {
                     <tbody>
                       {selectedDay.entries.map((e) => (
                         <tr key={e.id} className={editingEntry?.id === e.id ? 'editing' : ''}>
-                          <td className="nw">
+                          <td data-label="Activity" className="nw">
                             {ACTIVITY_LABELS[e.activityType as TimesheetActivityType] ??
                               e.activityType}
                             {e.autoAdded && (
@@ -432,13 +445,13 @@ export const MyTimesheetPage: React.FC = () => {
                               </>
                             )}
                           </td>
-                          <td>{e.projectName || '—'}</td>
-                          <td>
+                          <td data-label="Project">{e.projectName || '—'}</td>
+                          <td data-label="Task">
                             <b>{e.taskTitle || 'General work'}</b>
                             <small>{e.description}</small>
                           </td>
-                          <td className="num">{Number((e.minutes / 60).toFixed(1))}</td>
-                          <td>
+                          <td data-label="Hours" className="num">{Number((e.minutes / 60).toFixed(1))}</td>
+                          <td data-label="Work status">
                             {e.workStatus ? (
                               <span
                                 className={`badge ${
@@ -535,7 +548,13 @@ export const MyTimesheetPage: React.FC = () => {
                               </option>
                             )}
                           {projects.length === 0 && !effectiveProjectId ? (
-                            <option value="">You are not on any project</option>
+                            <option value="">
+                              {projectsError
+                                ? 'Could not load your projects'
+                                : loadedProjects
+                                  ? 'You are not on any project'
+                                  : 'Loading projects…'}
+                            </option>
                           ) : (
                             projects.map((p) => (
                               <option key={p.id} value={p.id}>
@@ -544,8 +563,10 @@ export const MyTimesheetPage: React.FC = () => {
                             ))
                           )}
                         </select>
-                        {fieldErrors.projectId && (
-                          <small className="bad-t">{fieldErrors.projectId}</small>
+                        {(fieldErrors.projectId || projectsError) && (
+                          <small className="bad-t">
+                            {fieldErrors.projectId || projectsError?.message}
+                          </small>
                         )}
                       </label>
                     )}

@@ -48,6 +48,8 @@ export const ProjectMemberModal: React.FC<ProjectMemberModalProps> = ({
     if (!role.trim()) nextErrors.role = 'Enter a role on this project.';
     if (plannedHoursWeek < 1 || plannedHoursWeek > 40) {
       nextErrors.plannedHoursWeek = 'Hours must be between 1 and 40.';
+    } else if (!Number.isInteger(plannedHoursWeek)) {
+      nextErrors.plannedHoursWeek = 'Enter whole hours.';
     }
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);

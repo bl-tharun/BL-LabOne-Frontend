@@ -63,7 +63,10 @@ describe('MyTimesheetPage', () => {
     listByProject.mockResolvedValue(page([{ id: 't-1', title: 'Build API', status: 'TODO' }]));
   });
 
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it('logs project work on a task with the codes the API accepts', async () => {
     render(<MyTimesheetPage />);
@@ -126,6 +129,25 @@ describe('MyTimesheetPage', () => {
         expect.objectContaining({ activityType: 'MEETING', projectId: 'p-mine' })
       )
     );
+  });
+
+  it('says that projects could not be loaded instead of that there are none', async () => {
+    listProjects.mockRejectedValue({ status: 500, message: 'Server error.' });
+    render(<MyTimesheetPage />);
+
+    expect(await screen.findByText('Could not load your projects')).toBeTruthy();
+    expect(screen.queryByText('You are not on any project')).toBeNull();
+  });
+
+  it('moves on to the new week when the tab was left open over the weekend', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-09T06:00:00Z') });
+    render(<MyTimesheetPage />);
+    await waitFor(() => expect(getMyWeek.mock.calls[0]?.[0]).toBe('2027-01-04'));
+
+    vi.setSystemTime(new Date('2027-01-11T06:00:00Z'));
+    fireEvent.focus(window);
+
+    await waitFor(() => expect(getMyWeek.mock.lastCall?.[0]).toBe('2027-01-11'));
   });
 
   it('does not show the old week while another week loads', async () => {

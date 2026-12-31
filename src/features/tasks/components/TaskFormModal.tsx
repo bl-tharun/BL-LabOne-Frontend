@@ -42,7 +42,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
   onClose,
 }) => {
   const isEditing = Boolean(task);
-  const { allUsers } = useOrgLookups();
+  const { allUsers, usersStatus } = useOrgLookups();
 
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
@@ -238,7 +238,11 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
           </div>
           {allSkillOptions.length === 0 && (
             <p className="note" style={{ margin: 0 }}>
-              No skills to choose from yet. Add skills to people first.
+              {usersStatus === 'loading'
+                ? 'Loading skills…'
+                : usersStatus === 'error'
+                  ? 'Could not load the skills. Close this form and open it again.'
+                  : 'No skills to choose from yet. Add skills to people first.'}
             </p>
           )}
           {fieldErrors.skills && <small className="bad-t">{fieldErrors.skills}</small>}

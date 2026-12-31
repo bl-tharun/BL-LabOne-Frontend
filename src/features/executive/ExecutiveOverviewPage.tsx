@@ -98,16 +98,16 @@ const HeadcountDrilldownModal: React.FC<{
             ) : (
               employees.map((emp) => (
                 <tr key={emp.id}>
-                  <td>
+                  <td data-label="Person">
                     <Link to={`/engineers/${emp.id}`} onClick={onClose}>
                       <b>{emp.fullName}</b>
                     </Link>
                     <small>{emp.designationName}</small>
                   </td>
-                  <td>{emp.locationName}</td>
-                  <td>{emp.coeLabName || '—'}</td>
-                  <td>{emp.managerName || '—'}</td>
-                  <td className="num">{emp.capacityHours != null ? `${emp.capacityHours} h` : '—'}</td>
+                  <td data-label="Location">{emp.locationName}</td>
+                  <td data-label="CoE lab">{emp.coeLabName || '—'}</td>
+                  <td data-label="Reports to">{emp.managerName || '—'}</td>
+                  <td data-label="Capacity" className="num">{emp.capacityHours != null ? `${emp.capacityHours} h` : '—'}</td>
                 </tr>
               ))
             )}
@@ -523,17 +523,17 @@ export const ExecutiveOverviewPage: React.FC = () => {
                   const pct = Math.round(w.utilisationPercent);
                   return (
                     <tr key={w.userId}>
-                      <td>
+                      <td data-label="Engineer">
                         <Link to={`/engineers/${w.userId}`}>
                           <b>{w.fullName}</b>
                         </Link>
                         <small>{w.designationName}</small>
                       </td>
-                      <td>
+                      <td data-label="Location / CoE">
                         {w.locationName}
                         <small>{w.coeLabName || '—'}</small>
                       </td>
-                      <td>
+                      <td data-label="Utilisation">
                         <div className="loadcell">
                           <div className={`ubar${w.overCapacity ? ' hot' : ''}`}>
                             <span style={{ width: `${Math.min(100, pct)}%` }} />
@@ -541,13 +541,13 @@ export const ExecutiveOverviewPage: React.FC = () => {
                           <span className="num">{pct}%</span>
                         </div>
                       </td>
-                      <td className="num">
+                      <td data-label="Planned / Cap" className="num">
                         {w.plannedHoursWeek} / {w.capacityHours} h
                       </td>
-                      <td className="num">{Number(w.actualHours.toFixed(1))}</td>
-                      <td className="num">{w.activeProjectsCount}</td>
-                      <td className="num">{w.openTasksCount}</td>
-                      <td>
+                      <td data-label="Actual h" className="num">{Number(w.actualHours.toFixed(1))}</td>
+                      <td data-label="Projects" className="num">{w.activeProjectsCount}</td>
+                      <td data-label="Open tasks" className="num">{w.openTasksCount}</td>
+                      <td data-label="Flag">
                         {w.overCapacity ? (
                           <span className="badge bad">Over capacity</span>
                         ) : w.underCapacity ? (

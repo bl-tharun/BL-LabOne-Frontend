@@ -14,12 +14,13 @@ import {
   TASK_STATUS_LABELS,
 } from '@/features/tasks/utils/taskFormatters';
 import { usePagedList } from '@/hooks/usePagedList';
+import { fetchAllPages } from '@/services/api/fetchAllPages';
 import { projectsApi } from '@/services/api/projectsApi';
 import { tasksApi } from '@/services/api/tasksApi';
-import type { ProjectResponse } from '@/types/projects';
+import type { ProjectQueryParams, ProjectResponse } from '@/types/projects';
 import type { TaskQueryParams, TaskResponse, TaskStatus } from '@/types/tasks';
 import { formatShortDate } from '@/utils/formatters';
-import { canAssignTasks } from '@/utils/rolePermissions';
+import { canAssignTasks, canManageProjectTasks } from '@/utils/rolePermissions';
 
 const ALL_STATUSES: TaskStatus[] = ['TODO', 'IN_PROGRESS', 'BLOCKED', 'IN_REVIEW', 'DONE'];
 
@@ -58,10 +59,13 @@ export const MyTasksPage: React.FC = () => {
 
   useEffect(() => {
     const controller = new AbortController();
-    projectsApi
-      .list({ size: 100, sort: 'name,asc' }, controller.signal)
-      .then((res) => {
-        if (!controller.signal.aborted) setProjects(res.content);
+    fetchAllPages<ProjectResponse, ProjectQueryParams>(
+      projectsApi.list,
+      { sort: 'name,asc' },
+      controller.signal
+    )
+      .then((all) => {
+        if (!controller.signal.aborted) setProjects(all);
       })
       .catch(() => undefined);
     return () => controller.abort();
@@ -71,6 +75,12 @@ export const MyTasksPage: React.FC = () => {
   if (isNotFound) return <NotFoundState />;
 
   const canAssign = canAssignTasks(currentUser);
+  const isModuleLead = currentUser.designation.code === 'MODULE_LEAD';
+  const manageableIds = new Set(
+    projects.filter((p) => canManageProjectTasks(currentUser, p)).map((p) => p.id)
+  );
+  const canManageTask = (t: TaskResponse) =>
+    canAssign && (!isModuleLead || manageableIds.has(t.projectId));
   const hasFilters = Boolean(
     q || filters.projectId || filters.status || filters.overdue || filters.unassigned
   );
@@ -79,7 +89,7 @@ export const MyTasksPage: React.FC = () => {
     <>
       <div className="head">
         <div>
-          <h1>{currentUser.designation.code === 'MODULE_LEAD' ? 'Team tasks' : canAssign ? 'Tasks' : 'My tasks'}</h1>
+          <h1>{isModuleLead ? 'Team tasks' : canAssign ? 'Tasks' : 'My tasks'}</h1>
           <p className="sub">
             {pageMeta.totalElements} task{pageMeta.totalElements === 1 ? '' : 's'} in scope.
           </p>
@@ -266,7 +276,7 @@ export const MyTasksPage: React.FC = () => {
                       )}
                       <div className="row" style={{ gap: 6 }}>
                         <TaskStatusDropdown task={t} onUpdated={() => reload()} />
-                        {canAssign && !t.assigneeId && (
+                        {canManageTask(t) && !t.assigneeId && (
                           <Button
                             size="small"
                             onClick={() =>
@@ -310,7 +320,7 @@ export const MyTasksPage: React.FC = () => {
                 ) : (
                   tasks.map((t) => (
                     <tr key={t.id}>
-                      <td>
+                      <td data-label="Task">
                         <button
                           type="button"
                           className="linkbtn"
@@ -321,39 +331,43 @@ export const MyTasksPage: React.FC = () => {
                         </button>
                         {t.description && <small>{t.description}</small>}
                       </td>
-                      <td>
+                      <td data-label="Project">
                         <Link to={`/projects/${t.projectId}`}>{t.projectName}</Link>
                       </td>
-                      <td>{t.assigneeName || <span className="badge warn">Unassigned</span>}</td>
-                      <td className="nw">
+                      <td data-label="Assignee">{t.assigneeName || <span className="badge warn">Unassigned</span>}</td>
+                      <td data-label="Due" className="nw">
                         {t.overdue ? (
                           <span className="badge bad">Overdue · {formatShortDate(t.dueDate)}</span>
                         ) : (
                           formatShortDate(t.dueDate)
                         )}
                       </td>
-                      <td>{TASK_PRIORITY_LABELS[t.priority]}</td>
-                      <td className="nw">
+                      <td data-label="Priority">{TASK_PRIORITY_LABELS[t.priority]}</td>
+                      <td data-label="Hours" className="nw">
                         {Number(t.loggedHours.toFixed(1))} / {t.estimateHours} h
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <TaskStatusDropdown task={t} onUpdated={() => reload()} />
                       </td>
                       {canAssign && (
                         <td className="num nw">
-                          <IconButton
-                            icon="edit"
-                            label={`Edit ${t.title}`}
-                            onClick={() => setEditingTask(t)}
-                          />
-                          <Button
-                            size="small"
-                            onClick={() =>
-                              navigate(`/assign?projectId=${t.projectId}&taskId=${t.id}`)
-                            }
-                          >
-                            {t.assigneeId ? 'Reassign' : 'Assign'}
-                          </Button>
+                          {canManageTask(t) && (
+                            <>
+                              <IconButton
+                                icon="edit"
+                                label={`Edit ${t.title}`}
+                                onClick={() => setEditingTask(t)}
+                              />
+                              <Button
+                                size="small"
+                                onClick={() =>
+                                  navigate(`/assign?projectId=${t.projectId}&taskId=${t.id}`)
+                                }
+                              >
+                                {t.assigneeId ? 'Reassign' : 'Assign'}
+                              </Button>
+                            </>
+                          )}
                         </td>
                       )}
                     </tr>

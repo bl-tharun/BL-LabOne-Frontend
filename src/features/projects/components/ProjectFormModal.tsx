@@ -17,7 +17,9 @@ export interface ProjectFormModalProps {
     name: string;
     type: ProjectType;
     coeLabId: string | null;
+    coeLabName: string | null;
     leadId: string;
+    leadName: string | null;
     status: ProjectStatus;
     startDate: string;
     endDate: string;
@@ -63,8 +65,9 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
   const orgWide = currentUser ? isOrgWideRole(currentUser) : false;
 
   const availableCoeLabs = useMemo(() => {
-    if (orgWide || !currentUser?.scope.coeLabId) return coeLabs;
-    return coeLabs.filter((lab) => lab.id === currentUser.scope.coeLabId);
+    if (orgWide) return coeLabs;
+    // The API accepts only the manager's own lab; without one, only a project without a lab.
+    return coeLabs.filter((lab) => lab.id === currentUser?.scope.coeLabId);
   }, [coeLabs, currentUser, orgWide]);
 
   const activeUsers = useMemo(
@@ -79,7 +82,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
       ? (project.coeLabId ?? '')
       : orgWide
         ? ''
-        : (currentUser?.scope.coeLabId ?? availableCoeLabs[0]?.id ?? '')
+        : (currentUser?.scope.coeLabId ?? '')
   );
   const [leadId, setLeadId] = useState<string>(
     project?.leadId ?? activeUsers[0]?.id ?? ''
@@ -107,6 +110,8 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
     }
     if (!isEditing && (leadPlannedHoursWeek < 1 || leadPlannedHoursWeek > 40)) {
       nextErrors.leadPlannedHoursWeek = 'Hours must be between 1 and 40.';
+    } else if (!isEditing && !Number.isInteger(leadPlannedHoursWeek)) {
+      nextErrors.leadPlannedHoursWeek = 'Enter whole hours.';
     }
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
@@ -199,7 +204,12 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               value={coeLabId}
               onChange={(e) => setCoeLabId(e.target.value)}
             >
-              {(orgWide || (project && !project.coeLabId)) && <option value="">No CoE</option>}
+              {(orgWide || !currentUser?.scope.coeLabId || (project && !project.coeLabId)) && (
+                <option value="">No CoE</option>
+              )}
+              {project?.coeLabId && !availableCoeLabs.some((l) => l.id === project.coeLabId) && (
+                <option value={project.coeLabId}>{project.coeLabName ?? 'Current CoE lab'}</option>
+              )}
               {availableCoeLabs.map((lab) => (
                 <option key={lab.id} value={lab.id}>
                   {lab.name}
@@ -213,6 +223,9 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             <span>Project lead</span>
             <select name="leadId" value={leadId} onChange={(e) => setLeadId(e.target.value)}>
               {!leadId && <option value="">Select lead</option>}
+              {project && !activeUsers.some((u) => u.id === project.leadId) && (
+                <option value={project.leadId}>{project.leadName ?? 'Current lead'}</option>
+              )}
               {activeUsers.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.fullName} · {u.designationCode}

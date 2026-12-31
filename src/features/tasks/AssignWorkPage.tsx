@@ -8,9 +8,10 @@ import { useAuth } from '@/context/auth';
 import { useToast } from '@/context/toast';
 import { useApiResource } from '@/hooks/useApiResource';
 import { usePagedList } from '@/hooks/usePagedList';
+import { fetchAllPages } from '@/services/api/fetchAllPages';
 import { projectsApi } from '@/services/api/projectsApi';
 import { tasksApi } from '@/services/api/tasksApi';
-import type { PageQueryParams } from '@/types/api';
+import type { PagedResponse, PageQueryParams } from '@/types/api';
 import type { ProjectQueryParams, ProjectResponse } from '@/types/projects';
 import type {
   TaskCandidateResponse,
@@ -22,6 +23,7 @@ import type {
 } from '@/types/tasks';
 import { formatShortDate, istDate } from '@/utils/formatters';
 import { isApiError, isConflictError, mapProblemErrorsToFields } from '@/utils/problemErrors';
+import { canManageProjectTasks } from '@/utils/rolePermissions';
 import { TaskFormModal } from './components/TaskFormModal';
 import {
   TASK_PRIORITY_LABELS,
@@ -57,6 +59,13 @@ const AssignPanel: React.FC<AssignPanelProps> = ({ task, onAssigned, onReload })
   );
 
   const [assigneeId, setAssigneeId] = useState(task.assigneeId ?? '');
+  // Kept beside the id: the candidate list is filtered and paged, so it may not hold the chosen person.
+  const [assigneeName, setAssigneeName] = useState(task.assigneeName ?? '');
+  const pickAssignee = (userId: string) => {
+    setAssigneeId(userId);
+    const picked = candidates.find((c) => c.userId === userId);
+    if (picked) setAssigneeName(picked.fullName);
+  };
   const [startDate, setStartDate] = useState(task.startDate || istDate());
   const [dueDate, setDueDate] = useState(task.dueDate);
   const [priority, setPriority] = useState<TaskPriority>(task.priority);
@@ -147,9 +156,12 @@ const AssignPanel: React.FC<AssignPanelProps> = ({ task, onAssigned, onReload })
             <select
               name="assigneeId"
               value={assigneeId}
-              onChange={(e) => setAssigneeId(e.target.value)}
+              onChange={(e) => pickAssignee(e.target.value)}
             >
               <option value="">Select an engineer</option>
+              {assigneeId && !candidates.some((c) => c.userId === assigneeId) && (
+                <option value={assigneeId}>{assigneeName || 'Current assignee'}</option>
+              )}
               {candidates.map((c) => (
                 <option key={c.userId} value={c.userId}>
                   {c.fullName} · {c.designationCode} · {c.freeHours} h free
@@ -301,7 +313,7 @@ const AssignPanel: React.FC<AssignPanelProps> = ({ task, onAssigned, onReload })
                   <Button
                     size="small"
                     variant={picked ? 'primary' : 'default'}
-                    onClick={() => setAssigneeId(c.userId)}
+                    onClick={() => pickAssignee(c.userId)}
                   >
                     {picked ? 'Selected' : 'Select'}
                   </Button>
@@ -509,24 +521,32 @@ const ProjectWork: React.FC<ProjectWorkProps> = ({
                         selectTask(t.id);
                       }}
                     >
-                      <td>
-                        <b>{t.title}</b>
+                      <td data-label="Task">
+                        <button
+                          type="button"
+                          className="linkbtn"
+                          style={{ color: 'inherit', fontWeight: 600 }}
+                          aria-current={isSel ? 'true' : undefined}
+                          onClick={() => selectTask(t.id)}
+                        >
+                          {t.title}
+                        </button>
                         <small>
                           {t.estimateHours} h est · {Number(t.loggedHours.toFixed(1))} h logged
                         </small>
                       </td>
-                      <td>
+                      <td data-label="Assignee">
                         {t.assigneeName || <span className="badge warn">Unassigned</span>}
                       </td>
-                      <td className="nw">
+                      <td data-label="Due" className="nw">
                         {t.overdue ? (
                           <span className="badge bad">Overdue · {formatShortDate(t.dueDate)}</span>
                         ) : (
                           formatShortDate(t.dueDate)
                         )}
                       </td>
-                      <td>{TASK_PRIORITY_LABELS[t.priority]}</td>
-                      <td>
+                      <td data-label="Priority">{TASK_PRIORITY_LABELS[t.priority]}</td>
+                      <td data-label="Status">
                         <span className={`badge ${TASK_STATUS_BADGE_CLASS[t.status]}`}>
                           {TASK_STATUS_LABELS[t.status]}
                         </span>
@@ -615,16 +635,38 @@ const ProjectWork: React.FC<ProjectWorkProps> = ({
 
 export const AssignWorkPage: React.FC = () => {
   const { currentUser } = useAuth();
+  const isModuleLead = currentUser?.designation.code === 'MODULE_LEAD';
+
+  // The API lists every visible project. Module Leads get only the ones they can manage, as a single page.
+  const listProjects = async (
+    params: ProjectQueryParams,
+    signal?: AbortSignal
+  ): Promise<PagedResponse<ProjectResponse>> => {
+    if (!currentUser || !isModuleLead) return projectsApi.list(params, signal);
+    const all = await fetchAllPages<ProjectResponse, ProjectQueryParams>(
+      projectsApi.list,
+      params,
+      signal
+    );
+    const content = all.filter((p) => canManageProjectTasks(currentUser, p));
+    return {
+      content,
+      page: { number: 0, size: content.length, totalElements: content.length, totalPages: 1 },
+    };
+  };
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Step 1: Projects
   const {
     items: projects,
+    pageMeta: projectPageMeta,
     q: projectQ,
     isLoading: projectsLoading,
     error: projectsError,
+    setPage: setProjectPage,
+    setSize: setProjectSize,
     setQ: setProjectQ,
-  } = usePagedList<ProjectResponse, ProjectQueryParams>(projectsApi.list, {
+  } = usePagedList<ProjectResponse, ProjectQueryParams>(listProjects, {
     initialSize: 50,
     initialSort: 'name,asc',
   });
@@ -632,7 +674,15 @@ export const AssignWorkPage: React.FC = () => {
   const [selectedProjectId, setSelectedProjectId] = useState(searchParams.get('projectId') || '');
   const [initialTaskId, setInitialTaskId] = useState(searchParams.get('taskId') || '');
   const effectiveProjectId = selectedProjectId || projects[0]?.id || '';
-  const selectedProject = projects.find((p) => p.id === effectiveProjectId) ?? null;
+  // Remembered so that paging or searching the list does not lose the open project.
+  const [openProject, setOpenProject] = useState<ProjectResponse | null>(null);
+  const selectedProject =
+    projects.find((p) => p.id === effectiveProjectId) ??
+    (openProject?.id === effectiveProjectId ? openProject : null);
+  const keepProjectOpen = () => {
+    setSelectedProjectId(effectiveProjectId);
+    setOpenProject(selectedProject);
+  };
 
   if (!currentUser) return null;
 
@@ -686,6 +736,7 @@ export const AssignWorkPage: React.FC = () => {
                     aria-current={active ? 'true' : undefined}
                     onClick={() => {
                       setSelectedProjectId(p.id);
+                      setOpenProject(p);
                       setInitialTaskId('');
                       setSearchParams({ projectId: p.id }, { replace: true });
                     }}
@@ -702,6 +753,20 @@ export const AssignWorkPage: React.FC = () => {
               })
             )}
           </div>
+          {!isModuleLead && (
+            <PaginationBar
+              pageMeta={projectPageMeta}
+              isLoading={projectsLoading}
+              onPageChange={(page) => {
+                keepProjectOpen();
+                setProjectPage(page);
+              }}
+              onSizeChange={(size) => {
+                keepProjectOpen();
+                setProjectSize(size);
+              }}
+            />
+          )}
         </aside>
 
         {/* Step 2 & 3: Tasks + Assignment */}
@@ -712,7 +777,7 @@ export const AssignWorkPage: React.FC = () => {
             project={selectedProject}
             initialTaskId={initialTaskId}
             onTaskSelected={(taskId) => {
-              setSelectedProjectId(effectiveProjectId);
+              keepProjectOpen();
               setSearchParams(
                 taskId
                   ? { projectId: effectiveProjectId, taskId }
