@@ -561,3 +561,30 @@ details.tgrp[open] summary h3::after { content: 'Hide'; }
   font-size: 13.5px;
   background: var(--surface);
 }
+
+/* my timesheet */
+.daychips { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.daychip { all: unset; box-sizing: border-box; cursor: pointer; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); font-size: 13px; }
+.daychip:hover { border-color: var(--brand); }
+.daychip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.daychip:disabled { opacity: 0.55; cursor: not-allowed; }
+.daychip:disabled:hover { border-color: var(--line); }
+.daychip.on { background: var(--mint); border-color: var(--brand); color: var(--mintInk); }
+.daychip b { display: block; font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.dc-d, .dc-s { font-size: 12.5px; color: var(--muted); }
+.daychip.on .dc-d, .daychip.on .dc-s { color: var(--mintInk); }
+.s-ts-Draft { background: var(--oth); }
+.s-ts-Submitted { background: var(--info); }
+.s-ts-Approved { background: var(--proj); }
+.s-ts-Rejected { background: var(--bad); }
+.s-ts-Auto-written { background: var(--warn); }
+.tsform { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 12px; margin-top: 16px; padding: 16px; background: var(--soft); border: 1px solid var(--line); border-radius: 10px; }
+.tsform .wide, .tsf-h { grid-column: 1 / -1; }
+.tsf-h { font-weight: 600; margin-bottom: 12px; }
+
+/* selected rows, detail pairs */
+tr.sel td, tr.sel:hover td, tr.editing td { background: var(--mint); }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; font-size: 14px; }
+.kv > div > span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+.kv b { font-weight: 600; }
+.kv .wide { grid-column: 1 / -1; }

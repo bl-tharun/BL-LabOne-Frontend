@@ -16,6 +16,18 @@ export function formatShortDate(isoDate: string | null | undefined): string {
   return `${Number(d)} ${mon} ${y}`;
 }
 
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+/** The calendar date in India (UTC+5:30, no daylight saving) as YYYY-MM-DD; today by default. */
+export function istDate(at: Date = new Date()): string {
+  return new Date(at.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** For timestamps; formatShortDate is for plain dates and would show a timestamp's UTC day. */
+export function formatTimestampDate(timestamp: string | null | undefined): string {
+  return timestamp ? formatShortDate(istDate(new Date(timestamp))) : '—';
+}
+
 export function formatExperienceMonths(months: number | null | undefined): string {
   if (months == null) return '—';
   const years = Math.floor(months / 12);

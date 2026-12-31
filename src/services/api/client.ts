@@ -82,6 +82,15 @@ export function setOnUnauthorized(handler: (() => void) | null): void {
   onUnauthorizedHandler = handler;
 }
 
+function defaultMessageForStatus(status: number): string {
+  if (status === 401) return 'Your session has expired. Please sign in again.';
+  if (status === 403) return "You don't have access to perform this action.";
+  if (status === 404) return 'Record not found or outside your scope.';
+  if (status === 409) return 'This action conflicts with the current state. Reload and try again.';
+  if (status >= 500) return 'Server error. Please try again in a moment.';
+  return 'Could not reach the server. Please try again.';
+}
+
 function attachInterceptors(instance: AxiosInstance): AxiosInstance {
   instance.interceptors.request.use(
     (config: InternalAxiosRequestConfig) => {
@@ -110,7 +119,7 @@ function attachInterceptors(instance: AxiosInstance): AxiosInstance {
         status,
         title: body?.title,
         detail: body?.detail,
-        message: body?.detail || body?.title || 'Could not reach the server. Please try again.',
+        message: body?.detail || body?.title || defaultMessageForStatus(status),
         ...(fieldErrors ? { fieldErrors } : {}),
       };
       return Promise.reject(normalized);

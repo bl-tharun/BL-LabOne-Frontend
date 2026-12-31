@@ -27,4 +27,31 @@ export const ENDPOINTS = {
   IMPORTS: {
     TEAM_SHEET: '/imports/team-sheet',
   },
+  PROJECTS: {
+    BASE: '/projects',
+    byId: (id: string) => `/projects/${encodeURIComponent(id)}`,
+    members: (id: string) => `/projects/${encodeURIComponent(id)}/members`,
+    memberById: (id: string, userId: string) =>
+      `/projects/${encodeURIComponent(id)}/members/${encodeURIComponent(userId)}`,
+  },
+  TIMESHEETS: {
+    ME: '/timesheets/me',
+    meDayEntries: (date: string) => `/timesheets/me/${encodeURIComponent(date)}/entries`,
+    meDaySubmit: (date: string) => `/timesheets/me/${encodeURIComponent(date)}/submit`,
+    entryById: (id: string) => `/timesheet-entries/${encodeURIComponent(id)}`,
+  },
+  EXECUTIVE: {
+    KPIS: '/reports/executive/kpis',
+    HEADCOUNT: '/reports/executive/headcount',
+    HEADCOUNT_EMPLOYEES: '/reports/executive/headcount/employees',
+    WORKLOAD: '/reports/executive/workload',
+  },
+  TASKS: {
+    BASE: '/tasks',
+    byProject: (projectId: string) => `/projects/${encodeURIComponent(projectId)}/tasks`,
+    byId: (id: string) => `/tasks/${encodeURIComponent(id)}`,
+    status: (id: string) => `/tasks/${encodeURIComponent(id)}/status`,
+    candidates: (id: string) => `/tasks/${encodeURIComponent(id)}/candidates`,
+    assignment: (id: string) => `/tasks/${encodeURIComponent(id)}/assignment`,
+  },
 } as const;
