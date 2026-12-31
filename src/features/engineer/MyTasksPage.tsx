@@ -17,6 +17,8 @@ import { usePagedList } from '@/hooks/usePagedList';
 import { fetchAllPages } from '@/services/api/fetchAllPages';
 import { projectsApi } from '@/services/api/projectsApi';
 import { tasksApi } from '@/services/api/tasksApi';
+import { usersApi } from '@/services/api/usersApi';
+import type { AppUserResponse, UsersQueryParams } from '@/types/people';
 import type { ProjectQueryParams, ProjectResponse } from '@/types/projects';
 import type { TaskQueryParams, TaskResponse, TaskStatus } from '@/types/tasks';
 import { formatShortDate } from '@/utils/formatters';
@@ -31,8 +33,11 @@ export const MyTasksPage: React.FC = () => {
 
   const [viewMode, setViewMode] = useState<'board' | 'list'>('board');
   const [projects, setProjects] = useState<ProjectResponse[]>([]);
+  const [assignees, setAssignees] = useState<AppUserResponse[]>([]);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [editingTask, setEditingTask] = useState<TaskResponse | null>(null);
+
+  const canAssign = currentUser ? canAssignTasks(currentUser) : false;
 
   const {
     items: tasks,
@@ -51,6 +56,7 @@ export const MyTasksPage: React.FC = () => {
     initialSize: 50,
     initialFilters: {
       projectId: undefined,
+      assigneeId: undefined,
       status: undefined,
       overdue: false,
       unassigned: false,
@@ -68,13 +74,25 @@ export const MyTasksPage: React.FC = () => {
         if (!controller.signal.aborted) setProjects(all);
       })
       .catch(() => undefined);
+
+    if (canAssign) {
+      fetchAllPages<AppUserResponse, UsersQueryParams>(
+        usersApi.list,
+        { sort: 'fullName,asc' },
+        controller.signal
+      )
+        .then((all) => {
+          if (!controller.signal.aborted) setAssignees(all);
+        })
+        .catch(() => undefined);
+    }
+
     return () => controller.abort();
-  }, []);
+  }, [canAssign]);
 
   if (!currentUser) return null;
   if (isNotFound) return <NotFoundState />;
 
-  const canAssign = canAssignTasks(currentUser);
   const isModuleLead = currentUser.designation.code === 'MODULE_LEAD';
   const manageableIds = new Set(
     projects.filter((p) => canManageProjectTasks(currentUser, p)).map((p) => p.id)
@@ -82,7 +100,12 @@ export const MyTasksPage: React.FC = () => {
   const canManageTask = (t: TaskResponse) =>
     canAssign && (!isModuleLead || manageableIds.has(t.projectId));
   const hasFilters = Boolean(
-    q || filters.projectId || filters.status || filters.overdue || filters.unassigned
+    q ||
+      filters.projectId ||
+      filters.assigneeId ||
+      filters.status ||
+      filters.overdue ||
+      filters.unassigned
   );
 
   return (
@@ -158,6 +181,27 @@ export const MyTasksPage: React.FC = () => {
             </select>
           )}
 
+          {canAssign && assignees.length > 0 && (
+            <select
+              value={filters.assigneeId ?? ''}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  assigneeId: e.target.value || undefined,
+                }))
+              }
+              style={{ maxWidth: 200 }}
+              aria-label="Filter by assignee"
+            >
+              <option value="">All assignees</option>
+              {assignees.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.fullName}
+                </option>
+              ))}
+            </select>
+          )}
+
           <select
             value={filters.status ?? ''}
             onChange={(e) =>
@@ -208,6 +252,7 @@ export const MyTasksPage: React.FC = () => {
                 setQ('');
                 setFilters({
                   projectId: undefined,
+                  assigneeId: undefined,
                   status: undefined,
                   overdue: false,
                   unassigned: false,

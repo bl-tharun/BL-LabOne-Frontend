@@ -15,6 +15,7 @@ export interface TaskStatusDropdownProps {
 }
 
 const ALL_STATUSES: TaskStatus[] = ['TODO', 'IN_PROGRESS', 'BLOCKED', 'IN_REVIEW', 'DONE'];
+const EDIT_BLOCKER_VALUE = '__EDIT_BLOCKER__';
 
 export const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({ task, onUpdated }) => {
   const { currentUser } = useAuth();
@@ -24,7 +25,18 @@ export const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({ task, on
   const [isUpdating, setIsUpdating] = useState(false);
 
   const allowDone = currentUser ? canCompleteTasks(currentUser) : false;
-  const options = ALL_STATUSES.filter((s) => s !== 'DONE' || allowDone || task.status === 'DONE');
+  const isDone = task.status === 'DONE';
+  const isInReview = task.status === 'IN_REVIEW';
+  const isBlocked = task.status === 'BLOCKED';
+  const options = ALL_STATUSES.filter((s) => s !== 'DONE' || allowDone || isDone);
+
+  // Backend rejects any change from DONE, and rejects leaving IN_REVIEW except to DONE via review/permission.
+  const isOptionDisabled = (s: TaskStatus): boolean => {
+    if (s === task.status) return false;
+    if (isDone) return true;
+    if (isInReview) return s !== 'DONE' || !allowDone;
+    return false;
+  };
 
   const applyStatus = async (nextStatus: TaskStatus, reason?: string) => {
     setIsUpdating(true);
@@ -34,7 +46,11 @@ export const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({ task, on
         reason: reason?.trim() || null,
       });
       onUpdated(updated);
-      showToast(`Moved to ${TASK_STATUS_LABELS[nextStatus]}.`);
+      showToast(
+        nextStatus === 'BLOCKED' && isBlocked
+          ? 'Updated blocker reason.'
+          : `Moved to ${TASK_STATUS_LABELS[nextStatus]}.`
+      );
       setBlockingReason(null);
     } catch (err) {
       const msg = isApiError(err) ? err.message : 'Could not update task status.';
@@ -53,28 +69,51 @@ export const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({ task, on
       <select
         className="st"
         value={task.status}
-        disabled={isUpdating}
+        disabled={isUpdating || isDone || (isInReview && !allowDone)}
+        title={
+          isDone
+            ? 'Done tasks cannot change status.'
+            : isInReview && !allowDone
+              ? 'In review; only a reviewer can complete or return this task.'
+              : undefined
+        }
         aria-label={`Status of ${task.title}`}
         onChange={(e) => {
-          const next = e.target.value as TaskStatus;
-          if (next === task.status) return;
-          if (next === 'BLOCKED') {
+          const next = e.target.value;
+          if (next === EDIT_BLOCKER_VALUE || next === 'BLOCKED') {
             setBlockError(null);
             setBlockingReason(task.blockedReason ?? '');
             return;
           }
-          void applyStatus(next);
+          const nextStatus = next as TaskStatus;
+          if (nextStatus === task.status) return;
+          void applyStatus(nextStatus);
         }}
       >
         {options.map((s) => (
-          <option key={s} value={s}>
+          <option
+            key={s}
+            value={s}
+            disabled={isOptionDisabled(s)}
+            title={
+              isInReview && s !== 'IN_REVIEW' && isOptionDisabled(s)
+                ? 'In review tasks can only be accepted to Done or returned via review.'
+                : undefined
+            }
+          >
             {TASK_STATUS_LABELS[s]}
           </option>
         ))}
+        {isBlocked && (
+          <option value={EDIT_BLOCKER_VALUE}>Edit blocker reason…</option>
+        )}
       </select>
 
       {blockingReason !== null && (
-        <Modal title="What is blocking this task?" onClose={() => setBlockingReason(null)}>
+        <Modal
+          title={isBlocked ? 'Update blocker reason' : 'What is blocking this task?'}
+          onClose={() => setBlockingReason(null)}
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -109,7 +148,7 @@ export const TaskStatusDropdown: React.FC<TaskStatusDropdownProps> = ({ task, on
                 Cancel
               </Button>
               <Button type="submit" variant="primary" disabled={isUpdating}>
-                {isUpdating ? 'Saving…' : 'Mark blocked'}
+                {isUpdating ? 'Saving…' : isBlocked ? 'Save reason' : 'Mark blocked'}
               </Button>
             </div>
           </form>
