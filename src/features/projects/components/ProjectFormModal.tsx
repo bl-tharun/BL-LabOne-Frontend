@@ -6,6 +6,7 @@ import { projectsApi } from '@/services/api/projectsApi';
 import type { CoeLabResponse } from '@/types/org';
 import type { AppUserResponse } from '@/types/people';
 import type { ProjectResponse, ProjectStatus, ProjectType } from '@/types/projects';
+import { istDate } from '@/utils/formatters';
 import { isApiError, isConflictError, mapProblemErrorsToFields } from '@/utils/problemErrors';
 import { isOrgWideRole } from '@/utils/rolePermissions';
 import { PROJECT_STATUS_LABELS, PROJECT_TYPE_LABELS } from '../utils/projectFormatters';
@@ -45,12 +46,8 @@ type ProjectField =
 const PROJECT_TYPES: ProjectType[] = ['INTERNAL', 'CLIENT'];
 const PROJECT_STATUSES: ProjectStatus[] = ['PLANNING', 'ACTIVE', 'ON_HOLD', 'COMPLETED'];
 
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function addDaysIso(days: number): string {
-  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  return istDate(new Date(Date.now() + days * 86_400_000));
 }
 
 export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
@@ -78,14 +75,18 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
   const [name, setName] = useState(project?.name ?? '');
   const [type, setType] = useState<ProjectType>(project?.type ?? 'INTERNAL');
   const [coeLabId, setCoeLabId] = useState<string>(
-    project?.coeLabId ?? (orgWide ? '' : (currentUser?.scope.coeLabId ?? availableCoeLabs[0]?.id ?? ''))
+    project
+      ? (project.coeLabId ?? '')
+      : orgWide
+        ? ''
+        : (currentUser?.scope.coeLabId ?? availableCoeLabs[0]?.id ?? '')
   );
   const [leadId, setLeadId] = useState<string>(
     project?.leadId ?? activeUsers[0]?.id ?? ''
   );
   const [leadPlannedHoursWeek, setLeadPlannedHoursWeek] = useState<number>(8);
   const [status, setStatus] = useState<ProjectStatus>(project?.status ?? 'PLANNING');
-  const [startDate, setStartDate] = useState(project?.startDate ?? todayIso());
+  const [startDate, setStartDate] = useState(project?.startDate ?? istDate());
   const [endDate, setEndDate] = useState(project?.endDate ?? addDaysIso(90));
   const [description, setDescription] = useState(project?.description ?? '');
 
@@ -198,7 +199,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               value={coeLabId}
               onChange={(e) => setCoeLabId(e.target.value)}
             >
-              {orgWide && <option value="">No CoE</option>}
+              {(orgWide || (project && !project.coeLabId)) && <option value="">No CoE</option>}
               {availableCoeLabs.map((lab) => (
                 <option key={lab.id} value={lab.id}>
                   {lab.name}

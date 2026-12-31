@@ -91,11 +91,14 @@ export const ProjectMemberModal: React.FC<ProjectMemberModalProps> = ({
               {candidates.length === 0 ? (
                 <option value="">No eligible people available</option>
               ) : (
-                candidates.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.fullName} · {u.designationCode}
-                  </option>
-                ))
+                <>
+                  {!userId && <option value="">Select a person</option>}
+                  {candidates.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.fullName} · {u.designationCode}
+                    </option>
+                  ))}
+                </>
               )}
             </select>
             {fieldErrors.userId && <small className="bad-t">{fieldErrors.userId}</small>}

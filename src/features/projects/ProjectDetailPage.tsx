@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmDeleteModal } from '@/components/shared/ConfirmDeleteModal';
 import { NotFoundState } from '@/components/shared/NotFoundState';
+import { PaginationBar } from '@/components/shared/PaginationBar';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { useAuth } from '@/context/auth';
@@ -60,7 +61,11 @@ export const ProjectDetailPage: React.FC = () => {
   );
   const {
     items: projectTasks,
+    pageMeta: tasksPageMeta,
     isLoading: tasksLoading,
+    error: tasksError,
+    setPage: setTasksPage,
+    setSize: setTasksSize,
     reload: reloadTasks,
   } = usePagedList<TaskResponse, TaskQueryParams>(fetchProjectTasks, {
     initialSize: 50,
@@ -259,14 +264,22 @@ export const ProjectDetailPage: React.FC = () => {
           )}
         </div>
 
+        {tasksError && (
+          <p className="err mb" role="alert">
+            {tasksError.message}
+          </p>
+        )}
+
         {tasksLoading && projectTasks.length === 0 ? (
           <p className="note" style={{ margin: 0 }}>
             Loading tasks…
           </p>
         ) : projectTasks.length === 0 ? (
-          <p className="note" style={{ margin: 0 }}>
-            No tasks in this project yet.
-          </p>
+          !tasksError && (
+            <p className="note" style={{ margin: 0 }}>
+              No tasks in this project yet.
+            </p>
+          )
         ) : (
           <div className="scroll">
             <table className="stack">
@@ -354,6 +367,12 @@ export const ProjectDetailPage: React.FC = () => {
             </table>
           </div>
         )}
+        <PaginationBar
+          pageMeta={tasksPageMeta}
+          isLoading={tasksLoading}
+          onPageChange={setTasksPage}
+          onSizeChange={setTasksSize}
+        />
       </section>
 
       {taskModal !== undefined && (

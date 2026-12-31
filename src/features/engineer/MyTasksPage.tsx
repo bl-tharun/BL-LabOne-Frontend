@@ -362,14 +362,15 @@ export const MyTasksPage: React.FC = () => {
               </tbody>
             </table>
           </div>
-          <PaginationBar
-            pageMeta={pageMeta}
-            isLoading={isLoading}
-            onPageChange={setPage}
-            onSizeChange={setSize}
-          />
         </section>
       )}
+
+      <PaginationBar
+        pageMeta={pageMeta}
+        isLoading={isLoading}
+        onPageChange={setPage}
+        onSizeChange={setSize}
+      />
 
       {detailTaskId && (
         <TaskDetailModal taskId={detailTaskId} onClose={() => setDetailTaskId(null)} />

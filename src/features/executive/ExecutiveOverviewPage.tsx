@@ -132,7 +132,6 @@ export const ExecutiveOverviewPage: React.FC = () => {
   const {
     data: kpis,
     error: kpiError,
-    isLoading: kpiLoading,
   } = useApiResource<ExecutiveKpiResponse>('executive:kpis', (signal) =>
     executiveApi.getKpis(signal)
   );
@@ -181,7 +180,7 @@ export const ExecutiveOverviewPage: React.FC = () => {
         <div>
           <h1>
             {headcount
-              ? `${headcount.employeesOverall} people, ${Math.round(kpis?.averageUtilisationPercent ?? 0)}% utilised`
+              ? `${headcount.employeesOverall} people${kpis ? `, ${Math.round(kpis.averageUtilisationPercent)}% utilised` : ''}`
               : 'Executive overview'}
           </h1>
           <p className="sub">
@@ -203,7 +202,7 @@ export const ExecutiveOverviewPage: React.FC = () => {
 
       <div className="kpis">
         <div className="kpi hl">
-          <b>{kpiLoading && !kpis ? '—' : `${Math.round(kpis?.averageUtilisationPercent ?? 0)}%`}</b>
+          <b>{kpis ? `${Math.round(kpis.averageUtilisationPercent)}%` : '—'}</b>
           <span>Average utilisation</span>
         </div>
         <div className="kpi">

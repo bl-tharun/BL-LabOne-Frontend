@@ -192,6 +192,7 @@ export const ProjectsPage: React.FC = () => {
                       navigate(`/projects/${p.id}`);
                     }}
                     onKeyDown={(e) => {
+                      if ((e.target as HTMLElement).closest('button,a')) return;
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         navigate(`/projects/${p.id}`);

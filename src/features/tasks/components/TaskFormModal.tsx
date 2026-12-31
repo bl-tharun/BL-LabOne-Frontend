@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { useOrgLookups } from '@/features/people/hooks/useOrgLookups';
 import { tasksApi } from '@/services/api/tasksApi';
 import type { TaskPriority, TaskResponse } from '@/types/tasks';
+import { istDate } from '@/utils/formatters';
 import { isApiError, isConflictError, mapProblemErrorsToFields } from '@/utils/problemErrors';
 import { TASK_PRIORITY_LABELS } from '../utils/taskFormatters';
 
@@ -26,25 +28,9 @@ type TaskField =
   | 'version';
 
 const PRIORITY_OPTIONS: TaskPriority[] = ['HIGH', 'MEDIUM', 'LOW'];
-const SKILL_SUGGESTIONS = [
-  'Java',
-  'Spring Boot',
-  'DSA',
-  'SQL',
-  'Python',
-  'React',
-  'System Design',
-  'Docker',
-  'Kafka',
-  'Public speaking',
-];
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function addDaysIso(days: number): string {
-  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+  return istDate(new Date(Date.now() + days * 86_400_000));
 }
 
 export const TaskFormModal: React.FC<TaskFormModalProps> = ({
@@ -56,14 +42,14 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
   onClose,
 }) => {
   const isEditing = Boolean(task);
+  const { allUsers } = useOrgLookups();
 
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
   const [skills, setSkills] = useState<string[]>(task?.skills ?? []);
-  const [customSkill, setCustomSkill] = useState('');
   const [estimateHours, setEstimateHours] = useState<number>(task?.estimateHours ?? 4);
   const [priority, setPriority] = useState<TaskPriority>(task?.priority ?? 'MEDIUM');
-  const [startDate, setStartDate] = useState(task?.startDate ?? todayIso());
+  const [startDate, setStartDate] = useState(task ? (task.startDate ?? '') : istDate());
   const [dueDate, setDueDate] = useState(task?.dueDate ?? addDaysIso(7));
 
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<TaskField, string>>>({});
@@ -75,15 +61,6 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
     setSkills((prev) =>
       prev.includes(skill) ? prev.filter((s) => s !== skill) : [...prev, skill]
     );
-  };
-
-  const addCustomSkill = () => {
-    const trimmed = customSkill.trim();
-    if (!trimmed) return;
-    if (!skills.some((s) => s.toLowerCase() === trimmed.toLowerCase())) {
-      setSkills((prev) => [...prev, trimmed]);
-    }
-    setCustomSkill('');
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -139,7 +116,13 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
     }
   };
 
-  const allSkillOptions = [...new Set([...SKILL_SUGGESTIONS, ...skills])];
+  // The API rejects unknown skills, so only offer those people or this task already have.
+  const allSkillOptions = [
+    ...new Set([
+      ...allUsers.flatMap((u) => u.skills.map((s) => s.skillName)),
+      ...(task?.skills ?? []),
+    ]),
+  ].sort((a, b) => a.localeCompare(b));
 
   return (
     <Modal
@@ -253,24 +236,11 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
               );
             })}
           </div>
-          <div className="row">
-            <input
-              type="text"
-              value={customSkill}
-              onChange={(e) => setCustomSkill(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  addCustomSkill();
-                }
-              }}
-              placeholder="Add another skill"
-              style={{ maxWidth: 220 }}
-            />
-            <Button size="small" onClick={addCustomSkill}>
-              Add skill
-            </Button>
-          </div>
+          {allSkillOptions.length === 0 && (
+            <p className="note" style={{ margin: 0 }}>
+              No skills to choose from yet. Add skills to people first.
+            </p>
+          )}
           {fieldErrors.skills && <small className="bad-t">{fieldErrors.skills}</small>}
         </div>
 

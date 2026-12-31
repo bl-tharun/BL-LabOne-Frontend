@@ -5,9 +5,12 @@ import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/context/auth';
 import { useToast } from '@/context/toast';
 import { useApiResource } from '@/hooks/useApiResource';
+import { fetchAllPages } from '@/services/api/fetchAllPages';
 import { projectsApi } from '@/services/api/projectsApi';
+import { tasksApi } from '@/services/api/tasksApi';
 import { timesheetsApi } from '@/services/api/timesheetsApi';
-import type { ProjectResponse } from '@/types/projects';
+import type { ProjectQueryParams, ProjectResponse } from '@/types/projects';
+import type { TaskQueryParams, TaskResponse } from '@/types/tasks';
 import type {
   TimesheetActivityType,
   TimesheetDayResponse,
@@ -15,24 +18,31 @@ import type {
   TimesheetEntryResponse,
   TimesheetWeekResponse,
 } from '@/types/timesheets';
-import { formatShortDate } from '@/utils/formatters';
+import { formatShortDate, formatTimestampDate, istDate } from '@/utils/formatters';
 import { mapProblemErrorsToFields } from '@/utils/problemErrors';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MINUTE_OPTIONS = [30, 60, 90, 120, 150, 180, 210, 240, 300, 360, 420, 480];
+// Half-hour steps up to the 16-hour day limit.
+const MINUTE_OPTIONS = Array.from({ length: 32 }, (_, i) => (i + 1) * 30);
 
 const ACTIVITY_LABELS: Record<TimesheetActivityType, string> = {
-  TASK: 'Project work',
+  PROJECT_WORK: 'Project work',
   CLASS: 'Class',
-  MENTOR: 'Doubt clearing',
-  EVAL: 'Evaluation',
-  MEET: 'Meeting',
+  DOUBT_CLEARING: 'Doubt clearing',
+  EVALUATION: 'Evaluation',
+  MEETING: 'Meeting',
   INTERVIEW: 'Interview',
-  LEARN: 'Learning',
+  LEARNING: 'Learning',
   OTHER: 'Other',
 };
 
 const ACTIVITY_OPTIONS = Object.keys(ACTIVITY_LABELS) as TimesheetActivityType[];
+
+const WORK_STATUS_LABELS: Record<string, string> = {
+  IN_PROGRESS: 'In progress',
+  COMPLETED: 'Completed',
+  BLOCKED: 'Blocked',
+};
 
 const STATUS_BADGE: Record<TimesheetDayStatus, { label: string; cls: string }> = {
   DRAFT: { label: 'Draft', cls: 'dim' },
@@ -49,10 +59,6 @@ const STATUS_DOT_CLASS: Record<TimesheetDayStatus, string> = {
   RETURNED: 's-ts-Rejected',
   AUTO_WRITTEN: 's-ts-Auto-written',
 };
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 function getMondayOf(isoDate: string): string {
   const dt = new Date(`${isoDate}T00:00:00Z`);
@@ -77,13 +83,13 @@ function fmtHours(minutes: number): string {
   return `${Number((minutes / 60).toFixed(1))} h`;
 }
 
-type EntryField = 'activityType' | 'projectId' | 'minutes' | 'workStatus' | 'description';
+type EntryField = 'activityType' | 'projectId' | 'taskId' | 'minutes' | 'workStatus' | 'description';
 
 export const MyTimesheetPage: React.FC = () => {
   const { currentUser } = useAuth();
   const { showToast } = useToast();
 
-  const today = useMemo(() => todayIso(), []);
+  const today = useMemo(() => istDate(), []);
   const currentWeekStart = useMemo(() => getMondayOf(today), [today]);
 
   const [weekStart, setWeekStart] = useState(currentWeekStart);
@@ -91,7 +97,7 @@ export const MyTimesheetPage: React.FC = () => {
   const [projects, setProjects] = useState<ProjectResponse[]>([]);
 
   const {
-    data: weekData,
+    data: loadedWeek,
     error: loadError,
     isLoading,
     reload,
@@ -99,16 +105,30 @@ export const MyTimesheetPage: React.FC = () => {
     timesheetsApi.getMyWeek(weekStart, signal)
   );
 
+  // The hook keeps the previous week until the new one loads; never show or edit it under the new heading.
+  const weekData = loadedWeek?.weekStart === weekStart ? loadedWeek : null;
+
+  const currentUserId = currentUser?.id;
   useEffect(() => {
     const controller = new AbortController();
-    projectsApi
-      .list({ size: 100, sort: 'name,asc' }, controller.signal)
-      .then((res) => {
-        if (!controller.signal.aborted) setProjects(res.content);
+    fetchAllPages<ProjectResponse, ProjectQueryParams>(
+      projectsApi.list,
+      { sort: 'name,asc' },
+      controller.signal
+    )
+      .then((all) => {
+        if (controller.signal.aborted) return;
+        // Time can only be logged on projects the user leads or is a member of.
+        setProjects(
+          all.filter(
+            (p) =>
+              p.leadId === currentUserId || p.members.some((m) => m.userId === currentUserId)
+          )
+        );
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, []);
+  }, [currentUserId]);
 
   const days = useMemo(() => weekData?.days ?? [], [weekData?.days]);
   const selectedDay: TimesheetDayResponse | undefined = useMemo(() => {
@@ -121,10 +141,11 @@ export const MyTimesheetPage: React.FC = () => {
   }, [days, selectedDate, today]);
 
   const [editingEntry, setEditingEntry] = useState<TimesheetEntryResponse | null>(null);
-  const [activityType, setActivityType] = useState<string>('TASK');
+  const [activityType, setActivityType] = useState<string>('PROJECT_WORK');
   const [projectId, setProjectId] = useState<string>('');
+  const [taskId, setTaskId] = useState<string>('');
   const [minutes, setMinutes] = useState<number>(120);
-  const [workStatus, setWorkStatus] = useState<string>('In progress');
+  const [workStatus, setWorkStatus] = useState<string>('IN_PROGRESS');
   const [description, setDescription] = useState<string>('');
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<EntryField, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -139,16 +160,38 @@ export const MyTimesheetPage: React.FC = () => {
 
   const resetEntryForm = () => {
     setEditingEntry(null);
-    setActivityType('TASK');
+    setActivityType('PROJECT_WORK');
     setProjectId(projects[0]?.id ?? '');
+    setTaskId('');
     setMinutes(120);
-    setWorkStatus('In progress');
+    setWorkStatus('IN_PROGRESS');
     setDescription('');
     setFieldErrors({});
     setFormError(null);
   };
 
   const effectiveProjectId = projectId || projects[0]?.id || '';
+  const isProjectWork = activityType === 'PROJECT_WORK';
+
+  // Only the assignee can report a task's work status, so the picker offers the user's own tasks.
+  const { data: loadedTasks, error: tasksError } = useApiResource<{
+    projectId: string;
+    tasks: TaskResponse[];
+  }>(
+    isProjectWork && effectiveProjectId ? `timesheet-tasks:${effectiveProjectId}` : null,
+    async (signal) => ({
+      projectId: effectiveProjectId,
+      tasks: await fetchAllPages<TaskResponse, TaskQueryParams>(
+        (params, s) => tasksApi.listByProject(effectiveProjectId, params, s),
+        { assigneeId: currentUserId },
+        signal
+      ),
+    })
+  );
+  const taskOptions =
+    loadedTasks?.projectId === effectiveProjectId
+      ? loadedTasks.tasks.filter((t) => t.status !== 'DONE' || t.id === taskId)
+      : [];
 
   const weekBreakdown = useMemo(() => {
     const totals = new Map<string, number>();
@@ -179,7 +222,7 @@ export const MyTimesheetPage: React.FC = () => {
     if (!description.trim() || description.trim().length < 3) {
       nextErrors.description = 'Enter at least 3 characters describing the work.';
     }
-    if (activityType === 'TASK' && !effectiveProjectId) {
+    if (isProjectWork && !effectiveProjectId) {
       nextErrors.projectId = 'Select a project for project work.';
     }
     if (Object.keys(nextErrors).length > 0) {
@@ -191,11 +234,17 @@ export const MyTimesheetPage: React.FC = () => {
     setFormError(null);
     setIsSavingEntry(true);
     try {
+      // Other activities have no project fields in the form, so an edit keeps what the entry has.
+      const kept =
+        editingEntry && editingEntry.activityType !== 'PROJECT_WORK' ? editingEntry : null;
       const payload = {
         activityType,
-        projectId: activityType === 'TASK' ? effectiveProjectId || null : null,
+        projectId: isProjectWork ? effectiveProjectId : (kept?.projectId ?? null),
+        taskId: isProjectWork ? taskId || null : (kept?.taskId ?? null),
         minutes,
-        workStatus: activityType === 'TASK' ? workStatus || null : null,
+        workStatus: isProjectWork
+          ? (taskId && workStatus) || null
+          : (kept?.workStatus ?? null),
         description: description.trim(),
       };
       if (editingEntry) {
@@ -244,7 +293,7 @@ export const MyTimesheetPage: React.FC = () => {
     (d) => d.status === 'SUBMITTED' || d.status === 'APPROVED'
   ).length;
   const pastDaysCount = days.filter((d) => d.workDate <= today).length;
-  const dailyTarget = weekData?.dailyTargetMinutes ?? 480;
+  const dailyTarget = weekData?.dailyTargetMinutes ?? 420;
 
   return (
     <>
@@ -305,7 +354,7 @@ export const MyTimesheetPage: React.FC = () => {
             Loading timesheet…
           </p>
         </section>
-      ) : (
+      ) : weekData ? (
         <>
           <div className="daychips mb" role="group" aria-label="Pick a day">
             {days.map((d) => {
@@ -393,14 +442,14 @@ export const MyTimesheetPage: React.FC = () => {
                             {e.workStatus ? (
                               <span
                                 className={`badge ${
-                                  e.workStatus === 'Completed'
+                                  e.workStatus === 'COMPLETED'
                                     ? 'ok'
-                                    : e.workStatus === 'Blocked'
+                                    : e.workStatus === 'BLOCKED'
                                       ? 'bad'
                                       : 'dim'
                                 }`}
                               >
-                                {e.workStatus}
+                                {WORK_STATUS_LABELS[e.workStatus] ?? e.workStatus}
                               </span>
                             ) : (
                               '—'
@@ -417,8 +466,9 @@ export const MyTimesheetPage: React.FC = () => {
                                       setEditingEntry(e);
                                       setActivityType(e.activityType);
                                       setProjectId(e.projectId ?? '');
+                                      setTaskId(e.taskId ?? '');
                                       setMinutes(e.minutes);
-                                      setWorkStatus(e.workStatus ?? 'In progress');
+                                      setWorkStatus(e.workStatus ?? '');
                                       setDescription(e.description);
                                       setFieldErrors({});
                                       setFormError(null);
@@ -467,16 +517,25 @@ export const MyTimesheetPage: React.FC = () => {
                       )}
                     </label>
 
-                    {activityType === 'TASK' && (
+                    {isProjectWork && (
                       <label className="f">
                         <span>Project</span>
                         <select
                           name="projectId"
                           value={effectiveProjectId}
-                          onChange={(e) => setProjectId(e.target.value)}
+                          onChange={(e) => {
+                            setProjectId(e.target.value);
+                            setTaskId('');
+                          }}
                         >
-                          {projects.length === 0 ? (
-                            <option value="">No projects in scope</option>
+                          {editingEntry?.projectId &&
+                            !projects.some((p) => p.id === editingEntry.projectId) && (
+                              <option value={editingEntry.projectId}>
+                                {editingEntry.projectName ?? 'Current project'}
+                              </option>
+                            )}
+                          {projects.length === 0 && !effectiveProjectId ? (
+                            <option value="">You are not on any project</option>
                           ) : (
                             projects.map((p) => (
                               <option key={p.id} value={p.id}>
@@ -487,6 +546,39 @@ export const MyTimesheetPage: React.FC = () => {
                         </select>
                         {fieldErrors.projectId && (
                           <small className="bad-t">{fieldErrors.projectId}</small>
+                        )}
+                      </label>
+                    )}
+
+                    {isProjectWork && (
+                      <label className="f">
+                        <span>Task</span>
+                        <select
+                          name="taskId"
+                          value={taskId}
+                          onChange={(e) => {
+                            setTaskId(e.target.value);
+                            if (!workStatus) setWorkStatus('IN_PROGRESS');
+                          }}
+                        >
+                          <option value="">General work (no task)</option>
+                          {taskId &&
+                            taskId === editingEntry?.taskId &&
+                            !taskOptions.some((t) => t.id === taskId) && (
+                              <option value={taskId}>
+                                {editingEntry.taskTitle ?? 'Current task'}
+                              </option>
+                            )}
+                          {taskOptions.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.title}
+                            </option>
+                          ))}
+                        </select>
+                        {(fieldErrors.taskId || tasksError) && (
+                          <small className="bad-t">
+                            {fieldErrors.taskId || tasksError?.message}
+                          </small>
                         )}
                       </label>
                     )}
@@ -509,7 +601,7 @@ export const MyTimesheetPage: React.FC = () => {
                       )}
                     </label>
 
-                    {activityType === 'TASK' && (
+                    {isProjectWork && taskId && (
                       <label className="f">
                         <span>Work status</span>
                         <select
@@ -517,9 +609,12 @@ export const MyTimesheetPage: React.FC = () => {
                           value={workStatus}
                           onChange={(e) => setWorkStatus(e.target.value)}
                         >
-                          <option value="In progress">In progress</option>
-                          <option value="Completed">Completed</option>
-                          <option value="Blocked">Blocked</option>
+                          {!workStatus && <option value="">Not set</option>}
+                          {Object.entries(WORK_STATUS_LABELS).map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
                         </select>
                       </label>
                     )}
@@ -572,7 +667,7 @@ export const MyTimesheetPage: React.FC = () => {
                   >
                     <span className="note">
                       {selectedDay.belowTargetFlag
-                        ? `${fmtHours(Math.max(0, dailyTarget - selectedDay.totalMinutes))} short of an 8-hour day. `
+                        ? `${fmtHours(Math.max(0, dailyTarget - selectedDay.totalMinutes))} short of a ${fmtHours(dailyTarget)} day. `
                         : ''}
                       Submitting sends this day for approval and locks it.
                     </span>
@@ -594,9 +689,9 @@ export const MyTimesheetPage: React.FC = () => {
                 <div style={{ marginTop: 12 }}>
                   {selectedDay.submittedAt && (
                     <p className="note" style={{ marginBottom: 4 }}>
-                      Submitted at {formatShortDate(selectedDay.submittedAt)}
+                      Submitted at {formatTimestampDate(selectedDay.submittedAt)}
                       {selectedDay.reviewedAt
-                        ? ` · reviewed on ${formatShortDate(selectedDay.reviewedAt)}`
+                        ? ` · reviewed on ${formatTimestampDate(selectedDay.reviewedAt)}`
                         : ''}
                     </p>
                   )}
@@ -652,7 +747,7 @@ export const MyTimesheetPage: React.FC = () => {
             )}
           </section>
         </>
-      )}
+      ) : null}
 
       {deletingEntry && (
         <ConfirmDeleteModal
