@@ -125,7 +125,7 @@ const AssignPanel: React.FC<AssignPanelProps> = ({ task, onAssigned, onReload })
         <div>
           <h2 style={{ margin: 0 }}>{task.title}</h2>
           <p className="note" style={{ margin: '2px 0 0' }}>
-            {task.projectName} Â· {TASK_STATUS_LABELS[task.status]} Â·{' '}
+            {task.projectName} · {TASK_STATUS_LABELS[task.status]} ·{' '}
             {task.assigneeName
               ? `Assigned to ${task.assigneeName}`
               : 'Unassigned'}
@@ -166,8 +166,8 @@ const AssignPanel: React.FC<AssignPanelProps> = ({ task, onAssigned, onReload })
               )}
               {candidates.map((c) => (
                 <option key={c.userId} value={c.userId}>
-                  {c.fullName} Â· {c.designationCode} Â· {c.freeHours} h free
-                  {c.projectMember ? ' Â· on project' : ''}
+                  {c.fullName} · {c.designationCode} · {c.freeHours} h free
+                  {c.projectMember ? ' · on project' : ''}
                 </option>
               ))}
             </select>
@@ -246,7 +246,7 @@ const AssignPanel: React.FC<AssignPanelProps> = ({ task, onAssigned, onReload })
         <div className="row end" style={{ marginBottom: 18 }}>
           <Button type="submit" variant="primary" disabled={isAssigning || isStaleConflict}>
             {isAssigning
-              ? 'Assigningâ€¦'
+              ? 'Assigning…'
               : task.assigneeId
                 ? 'Reassign task'
                 : 'Assign task'}
@@ -271,7 +271,7 @@ const AssignPanel: React.FC<AssignPanelProps> = ({ task, onAssigned, onReload })
 
       {candidatesLoading ? (
         <p className="note" style={{ margin: 0 }}>
-          Ranking candidatesâ€¦
+          Ranking candidates…
         </p>
       ) : candidatesError ? (
         <p className="err" role="alert" style={{ margin: 0 }}>
@@ -300,14 +300,14 @@ const AssignPanel: React.FC<AssignPanelProps> = ({ task, onAssigned, onReload })
                   </div>
                   <div className="why">
                     {c.matchedSkills.length > 0
-                      ? `Matched skills: ${c.matchedSkills.join(', ')} Â· `
+                      ? `Matched skills: ${c.matchedSkills.join(', ')} · `
                       : ''}
                     <b>
                       {c.freeHours >= 0
                         ? `${c.freeHours} h/week free`
                         : `${-c.freeHours} h/week over`}
                     </b>{' '}
-                    ({c.plannedHoursWeek}/{c.capacityHours} h) Â· {c.openTasks} open task
+                    ({c.plannedHoursWeek}/{c.capacityHours} h) · {c.openTasks} open task
                     {c.openTasks === 1 ? '' : 's'}
                   </div>
                 </div>
@@ -409,11 +409,11 @@ const ProjectWork: React.FC<ProjectWorkProps> = ({
         <div className="row" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
           <div>
             <h2 style={{ margin: 0 }}>
-              {project ? `${project.name} Â· tasks` : 'Project tasks'}
+              {project ? `${project.name} · tasks` : 'Project tasks'}
             </h2>
             {project && (
               <p className="note" style={{ margin: '2px 0 0' }}>
-                Lead {project.leadName} Â· {project.members.length} members
+                Lead {project.leadName} · {project.members.length} members
               </p>
             )}
           </div>
@@ -502,7 +502,7 @@ const ProjectWork: React.FC<ProjectWorkProps> = ({
               {tasksLoading && tasks.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="empty">
-                    Loading tasksâ€¦
+                    Loading tasks…
                   </td>
                 </tr>
               ) : tasks.length === 0 ? (
@@ -534,7 +534,7 @@ const ProjectWork: React.FC<ProjectWorkProps> = ({
                           <TruncatedText text={t.title} maxWidth={240} />
                         </button>
                         <small>
-                          {t.estimateHours} h est Â· {Number(t.loggedHours.toFixed(1))} h logged
+                          {t.estimateHours} h est · {Number(t.loggedHours.toFixed(1))} h logged
                         </small>
                       </td>
                       <td data-label="Assignee">
@@ -542,7 +542,7 @@ const ProjectWork: React.FC<ProjectWorkProps> = ({
                       </td>
                       <td data-label="Due" className="nw">
                         {t.overdue ? (
-                          <span className="badge bad">Overdue Â· {formatShortDate(t.dueDate)}</span>
+                          <span className="badge bad">Overdue · {formatShortDate(t.dueDate)}</span>
                         ) : (
                           formatShortDate(t.dueDate)
                         )}
@@ -717,7 +717,7 @@ export const AssignWorkPage: React.FC = () => {
           <div className="plist">
             {projectsLoading && projects.length === 0 ? (
               <p className="note" style={{ padding: 12 }}>
-                Loading projectsâ€¦
+                Loading projects…
               </p>
             ) : projectsError ? (
               <p className="err" role="alert" style={{ margin: 12 }}>
@@ -746,7 +746,7 @@ export const AssignWorkPage: React.FC = () => {
                     <span className="pi-t">
                       <b>{p.name}</b>
                       <small>
-                        {p.coeLabName || p.type} Â· lead {p.leadName}
+                        {p.coeLabName || p.type} · lead {p.leadName}
                       </small>
                     </span>
                     <span className="pi-n">{p.members.length}</span>
