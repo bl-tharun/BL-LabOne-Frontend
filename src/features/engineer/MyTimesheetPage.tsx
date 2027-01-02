@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ConfirmDeleteModal } from '@/components/shared/ConfirmDeleteModal';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { TruncatedText } from '@/components/ui/TruncatedText';
 import { useAuth } from '@/context/auth';
 import { useToast } from '@/context/toast';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -447,8 +448,8 @@ export const MyTimesheetPage: React.FC = () => {
                           </td>
                           <td data-label="Project">{e.projectName || '—'}</td>
                           <td data-label="Task">
-                            <b>{e.taskTitle || 'General work'}</b>
-                            <small>{e.description}</small>
+                            <TruncatedText as="b" text={e.taskTitle || 'General work'} maxWidth={240} />
+                            <TruncatedText as="small" text={e.description} maxWidth={280} />
                           </td>
                           <td data-label="Hours" className="num">{Number((e.minutes / 60).toFixed(1))}</td>
                           <td data-label="Work status">
@@ -540,6 +541,7 @@ export const MyTimesheetPage: React.FC = () => {
                             setProjectId(e.target.value);
                             setTaskId('');
                           }}
+                          required
                         >
                           {editingEntry?.projectId &&
                             !projects.some((p) => p.id === editingEntry.projectId) && (
@@ -610,6 +612,7 @@ export const MyTimesheetPage: React.FC = () => {
                         name="minutes"
                         value={minutes}
                         onChange={(e) => setMinutes(Number(e.target.value))}
+                        required
                       >
                         {MINUTE_OPTIONS.map((m) => (
                           <option key={m} value={m}>

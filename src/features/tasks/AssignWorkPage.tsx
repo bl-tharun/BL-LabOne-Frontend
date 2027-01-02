@@ -4,6 +4,7 @@ import { ConfirmDeleteModal } from '@/components/shared/ConfirmDeleteModal';
 import { PaginationBar } from '@/components/shared/PaginationBar';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { TruncatedText } from '@/components/ui/TruncatedText';
 import { useAuth } from '@/context/auth';
 import { useToast } from '@/context/toast';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -157,6 +158,7 @@ const AssignPanel: React.FC<AssignPanelProps> = ({ task, onAssigned, onReload })
               name="assigneeId"
               value={assigneeId}
               onChange={(e) => pickAssignee(e.target.value)}
+              required
             >
               <option value="">Select an engineer</option>
               {assigneeId && !candidates.some((c) => c.userId === assigneeId) && (
@@ -525,11 +527,11 @@ const ProjectWork: React.FC<ProjectWorkProps> = ({
                         <button
                           type="button"
                           className="linkbtn"
-                          style={{ color: 'inherit', fontWeight: 600 }}
+                          style={{ color: 'inherit', fontWeight: 600, maxWidth: 240 }}
                           aria-current={isSel ? 'true' : undefined}
                           onClick={() => selectTask(t.id)}
                         >
-                          {t.title}
+                          <TruncatedText text={t.title} maxWidth={240} />
                         </button>
                         <small>
                           {t.estimateHours} h est · {Number(t.loggedHours.toFixed(1))} h logged

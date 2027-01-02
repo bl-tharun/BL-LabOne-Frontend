@@ -167,6 +167,7 @@ export const TaskFormModal: React.FC<TaskFormModalProps> = ({
               name="priority"
               value={priority}
               onChange={(e) => setPriority(e.target.value as TaskPriority)}
+              required
             >
               {PRIORITY_OPTIONS.map((p) => (
                 <option key={p} value={p}>

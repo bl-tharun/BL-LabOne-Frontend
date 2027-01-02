@@ -221,7 +221,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
 
           <label className="f">
             <span>Project lead</span>
-            <select name="leadId" value={leadId} onChange={(e) => setLeadId(e.target.value)}>
+            <select name="leadId" value={leadId} onChange={(e) => setLeadId(e.target.value)} required>
               {!leadId && <option value="">Select lead</option>}
               {project && !activeUsers.some((u) => u.id === project.leadId) && (
                 <option value={project.leadId}>{project.leadName ?? 'Current lead'}</option>

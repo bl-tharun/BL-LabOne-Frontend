@@ -1,7 +1,9 @@
 import { createContext, useContext } from 'react';
 
+export type ToastVariant = 'default' | 'error';
+
 export interface ToastContextValue {
-  showToast: (message: string) => void;
+  showToast: (message: string, variant?: ToastVariant) => void;
 }
 
 export const ToastContext = createContext<ToastContextValue | null>(null);
