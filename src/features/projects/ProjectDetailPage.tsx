@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ConfirmDeleteModal } from '@/components/shared/ConfirmDeleteModal';
 import { NotFoundState } from '@/components/shared/NotFoundState';
+import { PaginationBar } from '@/components/shared/PaginationBar';
 import { Button, IconButton } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { TruncatedText } from '@/components/ui/TruncatedText';
@@ -19,7 +20,11 @@ import { tasksApi } from '@/services/api/tasksApi';
 import type { ProjectDetailResponse, ProjectTeamMemberResponse } from '@/types/projects';
 import type { TaskQueryParams, TaskResponse } from '@/types/tasks';
 import { formatShortDate } from '@/utils/formatters';
-import { canAssignTasks, canManageProjects } from '@/utils/rolePermissions';
+import {
+  canManageProject,
+  canManageProjects,
+  canManageProjectTasks,
+} from '@/utils/rolePermissions';
 import { ProjectFormModal } from './components/ProjectFormModal';
 import { ProjectMemberModal } from './components/ProjectMemberModal';
 import {
@@ -61,7 +66,11 @@ export const ProjectDetailPage: React.FC = () => {
   );
   const {
     items: projectTasks,
+    pageMeta: tasksPageMeta,
     isLoading: tasksLoading,
+    error: tasksError,
+    setPage: setTasksPage,
+    setSize: setTasksSize,
     reload: reloadTasks,
   } = usePagedList<TaskResponse, TaskQueryParams>(fetchProjectTasks, {
     initialSize: 50,
@@ -94,8 +103,15 @@ export const ProjectDetailPage: React.FC = () => {
     );
   }
 
-  const canManage = canManageProjects(currentUser);
-  const canAssign = canAssignTasks(currentUser);
+  const canManage = canManageProject(
+    currentUser,
+    project,
+    lookups.userMap.has(project.leadId)
+  );
+  const canAssign = canManageProjectTasks(currentUser, {
+    leadId: project.leadId,
+    members: project.team,
+  });
   const { kpis } = project;
 
   return (
@@ -194,8 +210,8 @@ export const ProjectDetailPage: React.FC = () => {
                     lookups.designationMap.get(m.designationCode)?.name ?? m.designationCode;
                   return (
                     <tr key={m.userId}>
-                      <td>
-                        {canManage ? (
+                      <td data-label="Member">
+                        {canManageProjects(currentUser) ? (
                           <Link to={`/engineers/${m.userId}`}>
                             <b>{m.fullName}</b>
                           </Link>
@@ -210,11 +226,11 @@ export const ProjectDetailPage: React.FC = () => {
                         )}
                         <small>{desName}</small>
                       </td>
-                      <td>{locName}</td>
-                      <td>{m.role}</td>
-                      <td className="num">{m.plannedHoursWeek}</td>
-                      <td className="num">{Number(m.loggedHoursThisWeek.toFixed(1))}</td>
-                      <td className="num">{m.openTasks}</td>
+                      <td data-label="Location">{locName}</td>
+                      <td data-label="Role on project">{m.role}</td>
+                      <td data-label="Planned h/week" className="num">{m.plannedHoursWeek}</td>
+                      <td data-label="Logged this week" className="num">{Number(m.loggedHoursThisWeek.toFixed(1))}</td>
+                      <td data-label="Open tasks" className="num">{m.openTasks}</td>
                       {canManage && (
                         <td className="num nw">
                           <div className="row end" style={{ gap: 6, flexWrap: 'nowrap' }}>
@@ -260,14 +276,22 @@ export const ProjectDetailPage: React.FC = () => {
           )}
         </div>
 
+        {tasksError && (
+          <p className="err mb" role="alert">
+            {tasksError.message}
+          </p>
+        )}
+
         {tasksLoading && projectTasks.length === 0 ? (
           <p className="note" style={{ margin: 0 }}>
             Loading tasks…
           </p>
         ) : projectTasks.length === 0 ? (
-          <p className="note" style={{ margin: 0 }}>
-            No tasks in this project yet.
-          </p>
+          !tasksError && (
+            <p className="note" style={{ margin: 0 }}>
+              No tasks in this project yet.
+            </p>
+          )
         ) : (
           <div className="scroll">
             <table className="stack">
@@ -289,7 +313,7 @@ export const ProjectDetailPage: React.FC = () => {
                     : 0;
                   return (
                     <tr key={t.id}>
-                      <td>
+                      <td data-label="Task">
                         <button
                           type="button"
                           className="linkbtn"
@@ -302,16 +326,16 @@ export const ProjectDetailPage: React.FC = () => {
                           <TruncatedText as="small" text={t.description} maxWidth={280} />
                         )}
                       </td>
-                      <td>{t.assigneeName || <span className="badge warn">Unassigned</span>}</td>
-                      <td className="nw">
+                      <td data-label="Assignee">{t.assigneeName || <span className="badge warn">Unassigned</span>}</td>
+                      <td data-label="Due" className="nw">
                         {t.overdue ? (
                           <span className="badge bad">Overdue · {formatShortDate(t.dueDate)}</span>
                         ) : (
                           formatShortDate(t.dueDate)
                         )}
                       </td>
-                      <td>{TASK_PRIORITY_LABELS[t.priority]}</td>
-                      <td>
+                      <td data-label="Priority">{TASK_PRIORITY_LABELS[t.priority]}</td>
+                      <td data-label="Progress">
                         <div className="ubar">
                           <span style={{ width: `${pct}%` }} />
                         </div>
@@ -319,7 +343,7 @@ export const ProjectDetailPage: React.FC = () => {
                           {Number(t.loggedHours.toFixed(1))} / {t.estimateHours} h
                         </small>
                       </td>
-                      <td>
+                      <td data-label="Status">
                         <TaskStatusDropdown
                           task={t}
                           onUpdated={() => {
@@ -357,6 +381,12 @@ export const ProjectDetailPage: React.FC = () => {
             </table>
           </div>
         )}
+        <PaginationBar
+          pageMeta={tasksPageMeta}
+          isLoading={tasksLoading}
+          onPageChange={setTasksPage}
+          onSizeChange={setTasksSize}
+        />
       </section>
 
       {taskModal !== undefined && (

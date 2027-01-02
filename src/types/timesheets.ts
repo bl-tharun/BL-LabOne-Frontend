@@ -1,13 +1,13 @@
 export type TimesheetDayStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RETURNED' | 'AUTO_WRITTEN';
 
 export type TimesheetActivityType =
-  | 'TASK'
+  | 'PROJECT_WORK'
   | 'CLASS'
-  | 'MENTOR'
-  | 'EVAL'
-  | 'MEET'
+  | 'DOUBT_CLEARING'
+  | 'EVALUATION'
+  | 'MEETING'
   | 'INTERVIEW'
-  | 'LEARN'
+  | 'LEARNING'
   | 'OTHER';
 
 export interface TimesheetEntryResponse {

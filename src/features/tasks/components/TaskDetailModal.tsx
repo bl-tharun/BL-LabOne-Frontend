@@ -4,7 +4,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useApiResource } from '@/hooks/useApiResource';
 import { tasksApi } from '@/services/api/tasksApi';
 import type { TaskDetailResponse } from '@/types/tasks';
-import { formatShortDate } from '@/utils/formatters';
+import { formatShortDate, formatTimestampDate } from '@/utils/formatters';
 import {
   TASK_PRIORITY_LABELS,
   TASK_STATUS_BADGE_CLASS,
@@ -105,7 +105,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({ taskId, onClos
                   </b>{' '}
                   <span className="badge dim">{h.source}</span>
                   <small>
-                    {h.changedByName} · {formatShortDate(h.changedAt)}
+                    {h.changedByName} · {formatTimestampDate(h.changedAt)}
                     {h.note ? ` · ${h.note}` : ''}
                   </small>
                 </li>

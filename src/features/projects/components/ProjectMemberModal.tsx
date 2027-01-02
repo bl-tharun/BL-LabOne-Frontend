@@ -48,6 +48,8 @@ export const ProjectMemberModal: React.FC<ProjectMemberModalProps> = ({
     if (!role.trim()) nextErrors.role = 'Enter a role on this project.';
     if (plannedHoursWeek < 1 || plannedHoursWeek > 40) {
       nextErrors.plannedHoursWeek = 'Hours must be between 1 and 40.';
+    } else if (!Number.isInteger(plannedHoursWeek)) {
+      nextErrors.plannedHoursWeek = 'Enter whole hours.';
     }
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
@@ -91,11 +93,14 @@ export const ProjectMemberModal: React.FC<ProjectMemberModalProps> = ({
               {candidates.length === 0 ? (
                 <option value="">No eligible people available</option>
               ) : (
-                candidates.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.fullName} · {u.designationCode}
-                  </option>
-                ))
+                <>
+                  {!userId && <option value="">Select a person</option>}
+                  {candidates.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.fullName} · {u.designationCode}
+                    </option>
+                  ))}
+                </>
               )}
             </select>
             {fieldErrors.userId && <small className="bad-t">{fieldErrors.userId}</small>}

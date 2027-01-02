@@ -13,7 +13,7 @@ import { usePagedList } from '@/hooks/usePagedList';
 import { projectsApi } from '@/services/api/projectsApi';
 import type { ProjectResponse, ProjectStatus } from '@/types/projects';
 import { formatShortDate } from '@/utils/formatters';
-import { canManageProjects } from '@/utils/rolePermissions';
+import { canManageProject, canManageProjects } from '@/utils/rolePermissions';
 import { ProjectFormModal } from './components/ProjectFormModal';
 import {
   PROJECT_STATUS_BADGE_CLASS,
@@ -193,13 +193,14 @@ export const ProjectsPage: React.FC = () => {
                       navigate(`/projects/${p.id}`);
                     }}
                     onKeyDown={(e) => {
+                      if ((e.target as HTMLElement).closest('button,a')) return;
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         navigate(`/projects/${p.id}`);
                       }
                     }}
                   >
-                    <td>
+                    <td data-label="Project">
                       <TruncatedText as="b" text={p.name} maxWidth={260} />
                       <TruncatedText
                         as="small"
@@ -207,9 +208,9 @@ export const ProjectsPage: React.FC = () => {
                         maxWidth={280}
                       />
                     </td>
-                    <td>{p.coeLabName || '—'}</td>
-                    <td>{p.leadName}</td>
-                    <td>
+                    <td data-label="CoE">{p.coeLabName || '—'}</td>
+                    <td data-label="Lead">{p.leadName}</td>
+                    <td data-label="Members">
                       {p.members.length > 0
                         ? p.members.map((m) => (
                             <span key={m.userId} className="tag">
@@ -218,28 +219,32 @@ export const ProjectsPage: React.FC = () => {
                           ))
                         : '—'}
                     </td>
-                    <td className="num">{p.plannedHoursWeek}</td>
-                    <td className="nw">
+                    <td data-label="Hours/week" className="num">{p.plannedHoursWeek}</td>
+                    <td data-label="Dates" className="nw">
                       {formatShortDate(p.startDate)} to {formatShortDate(p.endDate)}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span className={`badge ${PROJECT_STATUS_BADGE_CLASS[p.status] ?? 'dim'}`}>
                         {PROJECT_STATUS_LABELS[p.status] ?? p.status}
                       </span>
                     </td>
                     {canManage && (
                       <td className="num nw">
-                        <IconButton
-                          icon="edit"
-                          label={`Edit ${p.name}`}
-                          onClick={() => setEditing(p)}
-                        />
-                        <IconButton
-                          icon="trash"
-                          label={`Delete ${p.name}`}
-                          data-act="del-project"
-                          onClick={() => setDeleting(p)}
-                        />
+                        {canManageProject(currentUser, p, lookups.userMap.has(p.leadId)) && (
+                          <>
+                            <IconButton
+                              icon="edit"
+                              label={`Edit ${p.name}`}
+                              onClick={() => setEditing(p)}
+                            />
+                            <IconButton
+                              icon="trash"
+                              label={`Delete ${p.name}`}
+                              data-act="del-project"
+                              onClick={() => setDeleting(p)}
+                            />
+                          </>
+                        )}
                       </td>
                     )}
                   </tr>
